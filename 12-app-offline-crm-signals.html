@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 12：全渠道信号扩展（App / SKAN 4.0 / Offline / CRM / Web2App）</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --bg-elevated: #ffffff; --bg-subtle: #eef2f9;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --primary: #0284c7; --primary-soft: #f0f9ff; --primary-border: #bae6fd;
+      --blue: #2563eb; --blue-soft: #eff6ff;
+      --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb;
+      --violet: #7c3aed; --violet-soft: #f5f3ff;
+      --emerald: #059669; --emerald-soft: #ecfdf5;
+      --rose: #e11d48; --rose-soft: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px; --radius-sm: 10px;
+      --svg-bg: #ffffff; --svg-box: #f8fafc; --svg-stroke: #cbd5e1; --svg-text: #0f172a; --svg-sub: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #090e1a; --bg-elevated: #111827; --bg-subtle: #1e293b;
+      --text: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --border: #1f2937; --border-strong: #334155;
+      --primary: #38bdf8; --primary-soft: rgba(56, 189, 248, 0.14); --primary-border: rgba(56, 189, 248, 0.35);
+      --blue: #60a5fa; --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf; --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24; --amber-soft: rgba(245, 158, 11, 0.14);
+      --violet: #a78bfa; --violet-soft: rgba(139, 92, 246, 0.15);
+      --emerald: #34d399; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --rose: #fb7185; --rose-soft: rgba(244, 63, 94, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a; --svg-box: #1e293b; --svg-stroke: #334155; --svg-text: #f1f5f9; --svg-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; transition: background 0.25s ease, color 0.25s ease; }
+    .topbar { position: sticky; top: 0; z-index: 900; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge { background: linear-gradient(135deg, #0284c7, #0d9488); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text); padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sidebar { position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm); max-height: calc(100vh - 96px); overflow-y: auto; }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 48%, #0f766e 100%); color: #f8fafc; border-radius: 20px; padding: 36px 38px; box-shadow: var(--shadow-md); }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0; }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--blue); padding: 2px 6px; border-radius: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); padding: 7px 13px; border-radius: 999px; font-size: 0.83rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .rule-out { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .rule-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 0.86rem; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin: 14px 0; font-size: 0.89rem; border-left: 4px solid var(--primary); background: var(--primary-soft); color: var(--text-secondary); }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 720px; }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); margin-bottom: 10px; cursor: pointer; font-size: 0.88rem; }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; max-height: none; } .rule-out { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .hero { padding: 24px 20px; } section.card { padding: 20px 18px; } .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge">模块 12 / 14 · 阶段五扩展</span><span>全渠道信号（App / SKAN 4.0 / CRM / Web2App）</span></div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./11-unsolved-problems-and-troubleshooting.html">← 模块 11</a>
+        <a class="btn-pill" href="./13-privacy-pets-and-clean-rooms.html">模块 13 →</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link" href="#sec-unified">0. 全渠道统一 Dataset 架构（SVG）</a></li>
+        <li><a class="toc-link" href="#sec-sim">1. 互动：全渠道信号形态对比器</a></li>
+        <li><a class="toc-link" href="#sec-mmp-skan">2. App 侧：MMP / SAN / SKAN 4.0</a></li>
+        <li><a class="toc-link" href="#sec-offline-crm">3. 线下与 CRM 线索深度回传</a></li>
+        <li><a class="toc-link" href="#sec-w2a">4. 海外增长爆款：Web2App (W2A)</a></li>
+        <li><a class="toc-link" href="#sec-table">5. 五大渠道工程特征总表</a></li>
+        <li><a class="toc-link" href="#sec-checklist">6. 全渠道自查清单（4 问）</a></li>
+      </ul>
+      <div class="toc-meta"><div>🌐 阶段五：横向扩展与前沿</div><div>🎯 听懂隔壁 App/CRM 组语言</div><div>⚡ 统一 Dataset SVG · 形态对比器</div></div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段五 · 模块 12</div>
+        <h1>全渠道信号扩展：App (MMP / SKAN 4.0)、线下/CRM 与 Web2App</h1>
+        <p class="hero-lead">
+          你深耕 Web Pixel 与 Events API，但大客户的预算同时流向 App 安装、线下门店与 B2B 线索；更关键的是，<strong>Meta Datasets / TikTok Events API 2.0 / Google Data Manager</strong> 都在把全渠道信号收归同一个统一底座！看懂隔壁组的世界，你就能在跨端评审里游刃有余。
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">📱 MMP &amp; SAN 自归因</span>
+          <span class="hero-tag">🍎 Apple SKAN 4.0 / AdAttributionKit</span>
+          <span class="hero-tag">🏢 CRM / Offline 长周期回传</span>
+          <span class="hero-tag">🚀 Web2App 避税避坑新架构</span>
+        </div>
+      </section>
+
+      <!-- 0. SVG -->
+      <section class="card" id="sec-unified">
+        <div class="section-header"><div class="section-num">0</div><h2>全渠道信号向 Unified Dataset 汇聚总图（SVG）</h2></div>
+        <p>为什么三巨头都在告别“Web 归 Web、App 归 App、Offline 归 Offline”的烟囱架构？因为同一个消费者上午刷手机看广告、中午在网页填表、晚上去门店或 App 付款——只有汇聚到统一 <code>Dataset</code> 底座，身份图谱与模型才能看清全貌。</p>
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="全渠道信号汇聚至统一Dataset架构图">
+            <defs>
+              <marker id="m12Arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <!-- Left 4 sources -->
+            <rect x="18" y="18" width="236" height="58" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="136" y="42" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e3a8a">① Web（你的核心自留地）</text>
+            <text x="136" y="61" text-anchor="middle" font-size="10" fill="#1d4ed8">Pixel + Events API (ttclid/_ttp/PII)</text>
+
+            <rect x="18" y="92" width="236" height="58" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="136" y="116" text-anchor="middle" font-size="11.5" font-weight="800" fill="#115e59">② App + MMP / SAN</text>
+            <text x="136" y="135" text-anchor="middle" font-size="10" fill="#0f766e">AppsFlyer / Adjust (IDFA/GAID/Click)</text>
+
+            <rect x="18" y="166" width="236" height="58" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="136" y="190" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400e">③ iOS SKAN 4.0 / AAK</text>
+            <text x="136" y="209" text-anchor="middle" font-size="10" fill="#b45309">苹果匿名延迟 Postback (Fine/Coarse)</text>
+
+            <rect x="18" y="240" width="236" height="58" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="136" y="264" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5b21b6">④ Offline / CRM / Web2App</text>
+            <text x="136" y="283" text-anchor="middle" font-size="10" fill="#6d28d9">Salesforce/POS (lead_id/邮箱手机)</text>
+
+            <!-- Center Unified Gateway & Dataset -->
+            <rect x="315" y="48" width="300" height="224" rx="14" fill="var(--svg-box)" stroke="#0284c7" stroke-width="2"/>
+            <rect x="315" y="48" width="300" height="32" rx="10" fill="#0284c7"/>
+            <text x="465" y="69" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">Unified Dataset &amp; Events API 2.0</text>
+            <text x="465" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">• 统一 event_source 路由（web/app/crm/offline）</text>
+            <text x="465" y="132" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">• 分渠道时间窗（Web 7d vs CRM 28-90d）</text>
+            <text x="465" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">• 跨端去重（防 W2A Web+App 重复记单）</text>
+            <text x="465" y="184" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">• 跨端 Identity Graph（人-设备-邮箱缝合）</text>
+            <text x="465" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">• SKAN 粗粒度概率解码旁路</text>
+            <rect x="342" y="228" width="246" height="28" rx="7" fill="#ecfdf5" stroke="#059669"/>
+            <text x="465" y="246" text-anchor="middle" font-size="10.2" font-weight="800" fill="#065f46">Meta Datasets ｜ TikTok EAPI 2.0 ｜ Google Data Mgr</text>
+
+            <!-- Right Downstream -->
+            <rect x="680" y="34" width="240" height="72" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="800" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46">全渠道归因 &amp; 增量衡量</text>
+            <text x="800" y="83" text-anchor="middle" font-size="10" fill="#047857">Web + App + 门店统一 ROAS</text>
+
+            <rect x="680" y="124" width="240" height="72" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6"/>
+            <text x="800" y="152" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9f1239">深度目标算法优化</text>
+            <text x="800" y="173" text-anchor="middle" font-size="10" fill="#be123c">VBO / 有效线索 / App 付费 / W2A</text>
+
+            <rect x="680" y="214" width="240" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="800" y="242" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e3a8a">跨端受众反哺 &amp; 排除</text>
+            <text x="800" y="263" text-anchor="middle" font-size="10" fill="#1d4ed8">已成单老客全端自动排除省预算</text>
+
+            <!-- Arrows -->
+            <line x1="254" y1="47" x2="311" y2="95" stroke="#2563eb" stroke-width="1.8" marker-end="url(#m12Arr)"/>
+            <line x1="254" y1="121" x2="311" y2="135" stroke="#0d9488" stroke-width="1.8" marker-end="url(#m12Arr)"/>
+            <line x1="254" y1="195" x2="311" y2="180" stroke="#d97706" stroke-width="1.8" marker-end="url(#m12Arr)"/>
+            <line x1="254" y1="269" x2="311" y2="225" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#m12Arr)"/>
+
+            <line x1="615" y1="115" x2="676" y2="70" stroke="#64748b" stroke-width="1.8" marker-end="url(#m12Arr)"/>
+            <line x1="615" y1="160" x2="676" y2="160" stroke="#64748b" stroke-width="1.8" marker-end="url(#m12Arr)"/>
+            <line x1="615" y1="205" x2="676" y2="250" stroke="#64748b" stroke-width="1.8" marker-end="url(#m12Arr)"/>
+          </svg>
+          <div class="diagram-caption">图：全渠道信号汇聚至 Unified Dataset 架构——Web 只是冰山一角，统一事件底座才是大厂演进终局</div>
+        </div>
+      </section>
+
+      <!-- 1. INTERACTIVE COMPARATOR -->
+      <section class="card" id="sec-sim">
+        <div class="section-header"><div class="section-num">1</div><h2>互动：全渠道信号形态对比 &amp; Web2App 架构选择器</h2></div>
+        <p>点击下面 5 种真实业务渠道，一眼看透它们在<strong>身份匹配键、回传延迟、归因裁判与后端特殊坑点</strong>上的本质差异：</p>
+        <div class="sim-box">
+          <div class="sim-controls" id="chTabs">
+            <button type="button" class="tab-btn active" data-ch="web">🌐 Web（Pixel + EAPI）</button>
+            <button type="button" class="tab-btn" data-ch="mmp">📱 App + MMP / SAN</button>
+            <button type="button" class="tab-btn" data-ch="skan">🍎 iOS SKAN 4.0 / AAK</button>
+            <button type="button" class="tab-btn" data-ch="crm">🏢 Offline / CRM 线索</button>
+            <button type="button" class="tab-btn" data-ch="w2a">🚀 Web2App (W2A 订阅)</button>
+          </div>
+          <div class="rule-out" id="chOut"></div>
+        </div>
+      </section>
+
+      <!-- 2. APP MMP & SKAN -->
+      <section class="card" id="sec-mmp-skan">
+        <div class="section-header"><div class="section-num">2</div><h2>App 侧全景：MMP 裁判、SAN 自归因与 Apple SKAN 4.0</h2></div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">中立裁判体系</span>
+            <h4>MMP（AppsFlyer / Adjust / Branch / Singular）与 SAN</h4>
+            <p>Web 端没有统一裁判（所以 TikTok/Meta/Google 各抢各功），但 App 端有 <strong>MMP</strong>！App 内嵌 MMP SDK，激活或付费时先报给 MMP；MMP 再向 TikTok/Meta/Google 等 <strong>SAN（自归因网络）</strong> 发起“认领询问”，按统一规则判给唯一赢家，再发 <strong>Postback</strong> 通知媒体训练模型。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">苹果隐私铁幕</span>
+            <h4>ATT 断崖与 SKAdNetwork 4.0 / AdAttributionKit</h4>
+            <p>iOS 14.5 起弹窗要求授权才给读 <code>IDFA</code>（同意率常仅 20%–35%）。苹果强制推行的 <strong>SKAN 4.0（及新一代 AdAttributionKit）</strong> 彻底消灭个人 ID：由苹果设备直接发匿名加密 Postback，带 <strong>24h–144h 随机延迟</strong>，且按转化量触发 <strong>Crowd Anonymity 人群匿名降级</strong>（量少只给 low/medium/high 粗值！）。</p>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>💡 对 Web RD 的启发：</strong>理解 SKAN 4.0 的“无个人 ID + 延迟 24–72h + 粗粒度分级”，你就能秒懂为什么 Android Privacy Sandbox 也在往“事件加噪 + 聚合报告”走，以及为什么现在越来越多 iOS App 拼命转向 <strong>Web2App</strong>！
+        </div>
+      </section>
+
+      <!-- 3. OFFLINE & CRM -->
+      <section class="card" id="sec-offline-crm">
+        <div class="section-header"><div class="section-num">3</div><h2>线下与 CRM 信号：如何打破“垃圾表单诅咒”？</h2></div>
+        <p>汽车试驾、教育留学、金融保险、B2B SaaS 等高客单行业，用户在网页上只填 <code>SubmitForm</code>，真正签约付费发生在 **7–90 天后的销售 CRM（Salesforce / HubSpot）或线下门店 POS**。</p>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">反面惨案</span>
+            <h4>只喂 SubmitForm = 驯化出“薅羊毛表单机器”</h4>
+            <p>如果只把站内填表喂给 oCPM，算法会精准找到“最喜欢填假手机号领免费资料、但绝不掏钱”的人群。广告主看到单条线索只要 $2 很开心，销售团队打完 100 个电话发现全是空号，当场停投！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">工程解法</span>
+            <h4>CRM Events API / Offline 深度阶段回传</h4>
+            <p>站内留资时把 <code>lead_id</code> 或 <code>ttclid</code> + 邮箱手机存进 CRM；等销售标记为 <code>QualifiedLead</code>（有效意向）或 <code>ConvertedLead</code>（签约成单）时再服务端回传。<strong>后端差异点</strong>：无浏览器 Cookie、需放宽超 7 天回溯窗（常见 28–90 天），并严防批量 CSV/ETL 重传重复计单！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. WEB2APP -->
+      <section class="card" id="sec-w2a">
+        <div class="section-header"><div class="section-num">4</div><h2>海外增长新风口：Web2App（W2A）为什么疯狂拥抱你的 Web 链路？</h2></div>
+        <p>如果你最近看到越来越多<strong>短剧、AI 工具、健身计划、占星、语言学习 App</strong> 在你的 Web Pixel &amp; Events API 里狂跑量，那就是 <strong>Web2App（W2A）</strong> 浪潮：</p>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">商业核弹</span>
+            <h4>省 30% 苹果税 + 绕开 SKAN 4.0 黑盒</h4>
+            <p>路径：TikTok 广告 → Web 互动测评问卷 → 网页端 Stripe / Apple Pay 订阅付费 → 下载 App 凭邮箱/深链自动登录。既把 30% 应用商店抽成压成 ~2.9% 支付费，又能用你的 <strong>Web Pixel + EAPI</strong> 秒级拿 <code>ttclid</code> + 精确客单价喂 VBO 模型！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">后端防坑</span>
+            <h4>严防“Web 付完 + App 激活又报一遍”跨端双计</h4>
+            <p>W2A 客户最容易踩的坑：Web 支付成功时 EAPI 报了 <code>CompletePayment</code>（$19.9），3 分钟后用户打开 App 同步会员状态时，App SDK / MMP 又触发一次付费上报！必须靠统一 <code>event_id</code> 或在 App 端对 Web 渠道订单做标记隔离。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. SUMMARY TABLE -->
+      <section class="card" id="sec-table">
+        <div class="section-header"><div class="section-num">5</div><h2>五大信号渠道工程特征总对标</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>渠道形态</th><th>核心匹配键</th><th>典型回传延迟</th><th>归因裁判</th><th>三巨头产品形态</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Web (Pixel+EAPI)</strong></td><td><code>ttclid</code> / <code>_ttp</code> / 哈希 PII</td><td>秒级～分钟级</td><td>平台自归因</td><td>TikTok EAPI / Meta CAPI / Google sGTM</td></tr>
+              <tr><td><strong>App + MMP</strong></td><td>IDFA / GAID / Click ID</td><td>秒级～分钟级</td><td>MMP + SAN API</td><td>AppsFlyer / Adjust / Branch 深度集成</td></tr>
+              <tr><td><strong>iOS SKAN 4.0</strong></td><td>苹果加密 Postback（无个人ID）</td><td>24h～35 天随机</td><td>Apple OS 本身</td><td>SKAN 转化值映射 Schema + 建模补偿</td></tr>
+              <tr><td><strong>Offline / CRM</strong></td><td><code>lead_id</code> / 哈希邮箱手机</td><td>7 天～90 天</td><td>平台长窗回溯</td><td>TikTok CRM API / Meta CAPI CRM / Google OCI</td></tr>
+              <tr><td><strong>Web2App (W2A)</strong></td><td>Web <code>ttclid</code> + 邮箱 + App UID</td><td>秒级（Web 付款）</td><td>Web 归因 + App 串联</td><td>全平台增长最快赛道，直连 Web EAPI</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header"><div class="section-num">6</div><h2>全渠道信号对照自查清单（4 问）</h2></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span style="font-size:0.86rem;color:var(--text-secondary);">勾选进度自动同步至总控主页（66 → 78 项总进度）与 RPG 档案：</span>
+          <strong id="checkProgress" style="color:var(--emerald);font-size:0.9rem;">已完成 0 / 4</strong>
+        </div>
+        <div id="checklist">
+          <label class="check-item" data-id="m12_1"><input type="checkbox" /><span>确认公司内部 <code>web</code> / <code>app</code> / <code>crm</code> / <code>offline</code> 是否共用同一套 Events API 网关与后处理集群，还是物理隔离链路。</span></label>
+          <label class="check-item" data-id="m12_2"><input type="checkbox" /><span>摸清 CRM / Offline 事件在后处理里允许的最大回溯时间窗（如 28d/90d），以及与 Web 7d 窗口的分流判断逻辑。</span></label>
+          <label class="check-item" data-id="m12_3"><input type="checkbox" /><span>了解大盘 Web2App 客户接入实践：如何避免 Web 端 EAPI 付费上报与 App 端 MMP/SDK 会员同步触发重复计数。</span></label>
+          <label class="check-item" data-id="m12_4"><input type="checkbox" /><span>找隔壁 App Signal 同学聊 10 分钟，了解 SKAN 4.0 / AdAttributionKit 的 Postback 如何与确定性信号一起喂给精排模型。</span></label>
+        </div>
+      </section>
+
+      <footer>模块 12 / 14 · 全渠道信号扩展 · 100% 离线可用 · <a href="./13-privacy-pets-and-clean-rooms.html" style="color:var(--primary);font-weight:700;text-decoration:none;">下一篇：模块 13 全球隐私合规、PETs 与数据洁净室 →</a></footer>
+    </main>
+  </div>
+
+  <script src="./adtech-fun.js"></script>
+  <script>
+    (function () {
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncTheme() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncTheme();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next); localStorage.setItem('em_notes_theme', next); syncTheme();
+      });
+
+      const channels = {
+        web: {
+          keys: 'ttclid（最高）+ _ttp 第一方 Cookie + SHA-256 邮箱/手机 + IP/UA',
+          latency: 'Pixel 毫秒级，Events API 秒级～分钟级（切忌整点批跑错过 5min 合并窗）',
+          referee: '无中立裁判！TikTok / Meta / Google / GA4 各按自家窗口与归因逻辑独立记账',
+          pitfall: 'Safari ITP (7d/24h)、Shopify 沙箱 /wpm@ 路径、Express Checkout 跳页丢单与双端去重冲突'
+        },
+        mmp: {
+          keys: 'IDFA（iOS 授权用户）/ GAID（Android）/ MMP Click ID / 概率指纹（受限）',
+          latency: '应用内 SDK 秒级上报 MMP，MMP 毫秒～秒级发 Postback 给 SAN 媒体',
+          referee: '第三方中立裁判 MMP（AppsFlyer / Adjust / Branch / Singular）统一判功并回传',
+          pitfall: 'iOS ATT 同意率仅 20–35% 导致 IDFA 大面积归零；Click Flooding 假点击抢占 Last-Click'
+        },
+        skan: {
+          keys: '无任何个人/设备 ID！仅含 Campaign/Source ID + Fine(0–63) 或 Coarse(low/mid/high) 转化值',
+          latency: '3 个延迟回调窗（0–2d / 3–7d / 8–35d），外加苹果强行注入的 24–144 小时随机延迟！',
+          referee: 'Apple iOS 操作系统自身完成归因并发出加密签名 Postback',
+          pitfall: 'Crowd Anonymity 匿名阈值极严——广告组量太小时苹果直接剥离 Fine Value，算法极难精细出价'
+        },
+        crm: {
+          keys: 'Instant Form lead_id / 站内落库的 ttclid / 强 PII（SHA-256 邮箱 + E.164 手机号）',
+          latency: '跟随真实销售成单节奏，从数天到 30–90 天不等（常经 HubSpot/Salesforce/Zapier 同步）',
+          referee: '平台按长回溯窗口将离线成单匹配回历史广告互动（需区分 Web 7 天严格窗口）',
+          pitfall: '只报浅层 SubmitForm 引发垃圾线索泛滥；CSV 人工重复导入缺少唯一 event_id 导致报表翻倍'
+        },
+        w2a: {
+          keys: 'Web 端 ttclid + 邮箱/手机（确定性极高），再通过 Deep Link / 账号邮箱串联 App UID',
+          latency: 'Web 端 Stripe/Apple Pay 扣款后秒级通过 EAPI 回传，几乎零延迟喂给 VBO 模型！',
+          referee: '付费转化归 Web 自归因链路（绕开 SKAN 4.0 黑盒与 30% 苹果抽成），留存看 App MMP',
+          pitfall: '最大坑：Web 付完报了 CompletePayment，用户下载打开 App 同步订阅时 App SDK 又报一遍造成跨端双计！'
+        }
+      };
+
+      const chBtns = Array.from(document.querySelectorAll('#chTabs .tab-btn'));
+      const chOut = document.getElementById('chOut');
+      function renderCh(k) {
+        const d = channels[k]; if (!d) return;
+        chOut.innerHTML =
+          '<div class="rule-cell"><strong>🔑 核心身份匹配键</strong><div style="margin-top:6px;">' + d.keys + '</div></div>' +
+          '<div class="rule-cell"><strong>⏱️ 典型回传延迟</strong><div style="margin-top:6px;">' + d.latency + '</div></div>' +
+          '<div class="rule-cell"><strong>⚖️ 归因裁判机制</strong><div style="margin-top:6px;">' + d.referee + '</div></div>' +
+          '<div class="rule-cell" style="border-left:3px solid var(--rose);"><strong>💣 高频工程坑点</strong><div style="margin-top:6px;">' + d.pitfall + '</div></div>';
+      }
+      chBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          chBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          renderCh(b.getAttribute('data-ch'));
+        });
+      });
+      renderCh('web');
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod12_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id'); const inp = item.querySelector('input'); const c = Boolean(savedState[id]);
+          inp.checked = c; item.style.background = c ? 'var(--emerald-soft)' : 'var(--bg)'; if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id'); const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {} syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+</body>
+</html>

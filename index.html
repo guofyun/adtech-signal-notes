@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海外效果广告 Signal 与全链路学习手册 · 总控索引</title>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #eef2f9;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.07);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --svg-bg: #ffffff;
+      --svg-box: #f8fafc;
+      --svg-stroke: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-sub: #475569;
+    }
+
+    [data-theme="dark"] {
+      --bg: #090e1a;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --primary: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.14);
+      --primary-border: rgba(96, 165, 250, 0.35);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(20, 184, 166, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(139, 92, 246, 0.15);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+      --svg-bg: #0f172a;
+      --svg-box: #1e293b;
+      --svg-stroke: #334155;
+      --svg-text: #f1f5f9;
+      --svg-sub: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0; z-index: 900;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 0.98rem; }
+    .brand-badge {
+      background: linear-gradient(135deg, #2563eb, #0d9488, #7c3aed);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+    }
+
+    .btn-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 45%, #0f766e 80%, #4c1d95 100%);
+      color: #f8fafc;
+      border-radius: 22px;
+      padding: 38px 40px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero h1 { margin: 0 0 12px; font-size: clamp(1.75rem, 3vw, 2.35rem); line-height: 1.25; }
+    .hero p { margin: 0 0 22px; color: rgba(241, 245, 249, 0.9); max-width: 820px; font-size: 1rem; }
+
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .stat-box {
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat-num { font-size: 1.55rem; font-weight: 800; line-height: 1.2; color: #fff; }
+    .stat-label { font-size: 0.8rem; color: #cbd5e1; margin-top: 3px; }
+
+    /* Cards */
+    section.card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    h2 { margin: 0 0 14px; font-size: 1.32rem; display: flex; align-items: center; gap: 10px; }
+    p.sub { margin: 0 0 18px; color: var(--text-secondary); font-size: 0.93rem; }
+
+    .mod-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .mod-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 14px;
+      padding: 20px;
+      color: inherit;
+      transition: all 0.2s ease;
+    }
+    .mod-card.m2 { border-top-color: var(--teal); }
+    .mod-card.m3 { border-top-color: var(--violet); }
+    .mod-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: var(--primary-border); }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-teal { background: var(--teal-soft); color: var(--teal); }
+    .b-violet { background: var(--violet-soft); color: var(--violet); }
+    .b-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .b-muted { background: var(--bg-subtle); color: var(--text-muted); }
+
+    .mod-card h3 { margin: 0 0 8px; font-size: 1.08rem; color: var(--text); }
+    .mod-card p { margin: 0 0 14px; font-size: 0.86rem; color: var(--text-secondary); }
+
+    .mod-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .mod-tag { font-size: 0.75rem; background: var(--bg-elevated); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px; color: var(--text-muted); }
+
+    .mod-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 0.83rem;
+      font-weight: 700;
+    }
+
+    /* SVG */
+    .diagram-box {
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+    .diagram-caption { text-align: center; font-size: 0.82rem; color: var(--text-muted); margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    /* Roadmap future */
+    .road-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .road-col {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .road-col h4 { margin: 4px 0 10px; font-size: 0.98rem; color: var(--text); }
+    .road-list { margin: 0; padding-left: 18px; font-size: 0.85rem; color: var(--text-secondary); }
+    .road-list li { margin-bottom: 6px; }
+
+    /* Glossary */
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .filter-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text-secondary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .filter-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .glossary-count { margin-left: auto; font-size: 0.8rem; color: var(--text-muted); font-weight: 700; }
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .g-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .g-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .g-term { font-weight: 800; font-size: 0.94rem; color: var(--text); }
+    .g-link { font-size: 0.76rem; color: var(--primary); text-decoration: none; font-weight: 700; }
+    .g-link:hover { text-decoration: underline; }
+    .g-desc { font-size: 0.84rem; color: var(--text-secondary); margin: 0 0 6px; }
+    .g-tri { font-size: 0.78rem; color: var(--text-muted); margin: 0; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--bg-subtle);
+      color: var(--primary);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding-top: 8px; }
+
+    @media (max-width: 960px) {
+      .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mod-grid, .road-grid, .glossary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">Signal Handbook</span>
+        <span>海外效果广告 Signal 与全链路知识库</span>
+      </div>
+      <div class="topbar-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <a class="btn-pill" href="./11-unsolved-problems-and-troubleshooting.html#sec-quiz" style="text-decoration:none;font-weight:700;">🎓 10 题实战自测</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- HERO -->
+    <section class="hero hero-signal-wrap">
+      <canvas class="hero-signal-canvas" id="heroSignalCanvas" aria-hidden="true"></canvas>
+      <div class="hero-signal-content">
+        <div class="hero-pulse-hint"><span class="hero-pulse-dot"></span>LIVE SIGNAL STREAM · 点击空白背景发射测试信号脉冲（连点 5 次有彩蛋）</div>
+        <h1>海外效果广告 Signal 后端全景精讲手册</h1>
+        <p>
+          基于 TikTok for Business、Meta CAPI / Events Manager 与 Google Ads / sGTM 公开资料构建，专为 Signal 后端研发打造。由近及远：先彻底白盒化你直接负责的<strong>阶段一（Events Manager Web + Events API + 后处理）</strong>，再逐步外扩至上下游与完整海外广告闭环。
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+          <a class="btn-pill" href="#sec-arcade" style="text-decoration:none;background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.35);color:#fff;font-weight:800;">🎮 玩 30 秒精炼厂分拣小游戏</a>
+          <a class="btn-pill" href="./11-unsolved-problems-and-troubleshooting.html#sec-console" style="text-decoration:none;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.28);color:#e2e8f0;font-weight:700;">🚨 直达 On-call 排障控制台</a>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-box">
+            <div class="stat-num">14 / 14</div>
+            <div class="stat-label">🏆 五阶段全系列已全部通关！</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="totalCheckStat">0 / 78</div>
+            <div class="stat-label">回公司自查清单进度（全 14 模块同步）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">28 张</div>
+            <div class="stat-label">原生离线矢量 SVG 架构/时序图（点击可放大）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">20 个</div>
+            <div class="stat-label">互动工具（小游戏、雷达、控制台 &amp; 10 题自测）</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHASE 1 MODULES -->
+    <section class="card">
+      <h2>🎯 阶段一：核心自留地（已完成 · 点击直接进入）</h2>
+      <p class="sub">这 3 个模块完整覆盖你日常负责的 Web Events Manager、Events API 与 Signal 后处理核心链路，且已通过深度 Review 补充事件状态机、PII 归一化正误表、合并冲突策略与安全发布防线。</p>
+
+      <div class="mod-grid">
+        <a class="mod-card" href="./01-events-manager-web.html">
+          <div>
+            <span class="badge b-blue">模块 1 · v2.0 深度版</span>
+            <h3>Events Manager（Web 侧）全景解读</h3>
+            <p>拆透页面四大区、十年三代演进史、事件激活状态机、EMQ 权重阶梯、Catalog 匹配率、8 类广告主与对抗故事、ER 领域模型、四条核心数据流与 6 大后端深水坑。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：三层事件漏斗</span>
+              <span class="mod-tag">互动：EMQ 估算器</span>
+              <span class="mod-tag">3 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m1Prog" style="color:var(--emerald);">自查 0 / 8</span>
+            <span style="color:var(--primary);">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card m2" href="./02-events-api.html">
+          <div>
+            <span class="badge b-teal">模块 2 · 深度版</span>
+            <h3>Events API（S2S 服务端回传）深度拆解</h3>
+            <p>拆透 Events API 2.0 契约、5 大接入路径、PII 归一化正误速查表、双端真值源分工、7 个真实翻车与对抗故事、跨端透传时序、高并发网关 5 步流水线与客户端防丢单模型。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：Payload 体检仪</span>
+              <span class="mod-tag">互动：接入选型器</span>
+              <span class="mod-tag">3 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m2Prog" style="color:var(--emerald);">自查 0 / 8</span>
+            <span style="color:var(--teal);">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card m3" href="./03-signal-post-processing.html">
+          <div>
+            <span class="badge b-violet">模块 3 · 深度版</span>
+            <h3>Signal 回传后的“后处理”核心引擎</h3>
+            <p>拆透“信号精炼厂”6 大关卡、5 分钟合并 + 48 小时去重、冲突字段合并策略、Identity Graph 跨设备匹配、五大下游契约分发、6 大分布式深水坑、6 大黄金监控与 4 层安全发布防线。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：6 步变身步进器</span>
+              <span class="mod-tag">互动：去重时间轴模拟</span>
+              <span class="mod-tag">3 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m3Prog" style="color:var(--emerald);">自查 0 / 8</span>
+            <span style="color:var(--violet);">进入阅读 →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- PHASE 2 MODULES -->
+    <section class="card">
+      <h2>📡 阶段二：紧邻上游（已完成 · 点击直接进入）</h2>
+      <p class="sub">彻底摸清数据在进入你后端网关之前经历了什么：为什么浏览器信号正在崩塌，以及 80% 经过 Shopify 沙箱、sGTM 与联盟追踪器的流量为何总带着诡异脏数据。</p>
+
+      <div class="mod-grid mod-grid-2">
+        <a class="mod-card" href="./04-pixel-and-signal-loss.html" style="border-top-color:var(--amber);">
+          <div>
+            <span class="badge" style="background:var(--amber-soft);color:var(--amber);">模块 4 · 阶段二上游</span>
+            <h3>TikTok Pixel 浏览器端原理与信号衰减</h3>
+            <p>拆透 <code>ttq</code> 异步队列、<code>_ttp</code> / <code>ttclid</code> / Automatic Advanced Matching，深挖 Safari ITP (7d/24h)、iOS 17 LTP、AdBlocker、WebView、SPA 与 Consent Mode v2 六重杀手，以及 HTTP <code>Set-Cookie</code> 续命原理。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：信号生存模拟器</span>
+              <span class="mod-tag">互动：端侧翻车诊断仪</span>
+              <span class="mod-tag">3 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m4Prog" style="color:var(--emerald);">自查 0 / 6</span>
+            <span style="color:var(--amber);">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card" href="./05-upstream-ecosystem-integrations.html" style="border-top-color:var(--emerald);">
+          <div>
+            <span class="badge b-emerald">模块 5 · 阶段二收官</span>
+            <h3>上游生态与第三方集成（Shopify / GTM / sGTM / Tracker）</h3>
+            <p>拆透 Shopify Web Pixels 沙箱变革（<code>/wpm@.../sandbox/</code> 由来）、Web GTM vs sGTM (Stape 自有域)、Voluum/RedTrack S2S Postback 接力链与 Reverse ETL 批量同步，附 3 条后端生态防御铁律。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：诡异脏数据破案仪</span>
+              <span class="mod-tag">五大生态对照表</span>
+              <span class="mod-tag">3 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m5Prog" style="color:var(--emerald);">自查 0 / 6</span>
+            <span style="color:var(--emerald);">进入阅读 →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- PHASE 3 MODULES -->
+    <section class="card">
+      <h2>🚀 阶段三：紧邻下游（已完成 · 点击直接进入）</h2>
+      <p class="sub">看透你后处理吐出的数据最终如何变现、博弈与衡量——归因记功、算法出价抢量、财务报表与受众/VSA 动态商品广告全链路贯通。</p>
+
+      <div class="mod-grid">
+        <a class="mod-card" href="./06-attribution-and-discrepancy.html" style="border-top-color:#4f46e5;">
+          <div>
+            <span class="badge b-violet">模块 6 · 阶段三下游</span>
+            <h3>归因系统（Attribution）与跨平台“罗生门”</h3>
+            <p>拆透 CTA / EVTA (≥6s) / VTA、点击时间 vs 转化时间错位、为什么三巨头加总远超仓库实发、现代衡量“铁三角”（Lift &amp; MMM），以及归因倒排索引时空 Join 架构。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：五后台罗生门模拟</span>
+              <span class="mod-tag">2 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m6Prog" style="color:var(--emerald);">自查 0 / 6</span>
+            <span style="color:#4f46e5;">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card" href="./07-ads-ranking-and-optimization.html" style="border-top-color:var(--rose);">
+          <div>
+            <span class="badge" style="background:var(--rose-soft);color:var(--rose);">模块 7 · 阶段三下游</span>
+            <h3>转化信号如何驱动广告算法与出价优化</h3>
+            <p>拆透商业化灵魂公式 <code>eCPM = Bid × pCTR × pCVR × 1000</code>、oCPM / Cost Cap / VBO / Min ROAS、50 转化冷启动、Conversion Delay 假负样本陷阱与断流死亡螺旋。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：eCPM 冲击计算器</span>
+              <span class="mod-tag">2 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m7Prog" style="color:var(--emerald);">自查 0 / 6</span>
+            <span style="color:var(--rose);">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card" href="./08-reporting-audiences-catalog.html" style="border-top-color:#0284c7;">
+          <div>
+            <span class="badge b-blue">模块 8 · 阶段三收官</span>
+            <h3>广告报表、受众反哺与商品目录（VSA）</h3>
+            <p>拆透同一条信号“一鱼三吃”：Ads Manager 回溯财务报表、Custom/Lookalike 受众反哺与 LDU 禁令、以及 TikTok VSA / Meta ASC / Google PMax 新铁三角趋势。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：ROAS 提效计算器</span>
+              <span class="mod-tag">2 张 SVG 图</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m8Prog" style="color:var(--emerald);">自查 0 / 6</span>
+            <span style="color:#0284c7;">进入阅读 →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- PHASE 4 MODULES -->
+    <section class="card">
+      <h2>🏆 阶段四：全链路全景与高阶专题（已完成 · 终极收官）</h2>
+      <p class="sub">拉高到架构师全局视角：串通海外效果广告完整生命周期飞轮、复盘全部灰产与对抗攻防图谱，并带走一份日常 On-call 极速定界控制台！</p>
+
+      <div class="mod-grid">
+        <a class="mod-card" href="./09-full-ads-lifecycle.html" style="border-top-color:var(--primary);">
+          <div>
+            <span class="badge b-blue">模块 9 · 全局全景</span>
+            <h3>海外效果广告完整生命周期全景图</h3>
+            <p>跟着一条 $89 连衣裙订单的 24 小时漂流，串通创编、召回精排竞价、曝光扣费、站外采集、你的 Signal 精炼厂、归因记功、报表受众与模型回流 8 大子系统，厘清计费强一致 vs 归因最终一致边界。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：8 步漂流记</span>
+              <span class="mod-tag">超大闭环飞轮 SVG</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m9Prog" style="color:var(--emerald);">自查 0 / 4</span>
+            <span style="color:var(--primary);">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card" href="./10-arbitrage-fraud-and-edge-cases.html" style="border-top-color:var(--rose);">
+          <div>
+            <span class="badge" style="background:var(--rose-soft);color:var(--rose);">模块 10 · 攻防专题</span>
+            <h3>非常规玩家与对抗图谱总专题</h3>
+            <p>系统复盘套利、联盟、COD、万能母 Pixel 灰产、Cloaking、竞对投毒、假金额注入与医疗合规偷渡 8 类对抗玩家，并剖析大促误杀鲸鱼客户的风控权衡（False Positive）。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：奇怪代码反查器</span>
+              <span class="mod-tag">攻防映射 SVG</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m10Prog" style="color:var(--emerald);">自查 0 / 4</span>
+            <span style="color:var(--rose);">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card" href="./11-unsolved-problems-and-troubleshooting.html" style="border-top-color:var(--teal);">
+          <div>
+            <span class="badge b-teal">模块 11 · 终极收官</span>
+            <h3>行业终局未解难题 &amp; 全链路排障总手册</h3>
+            <p>俯瞰海外广告至今无完美解的 6 大终局难题，沉淀《5 层端到端定界漏斗》、《8 场景 On-call 极速控制台》、专业三段式答复话术与全系列 10 题实战自测！</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：On-call 控制台</span>
+              <span class="mod-tag">互动：10 题实战自测</span>
+              <span class="mod-tag">5 层定界 SVG</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m11Prog" style="color:var(--emerald);">自查 0 / 4</span>
+            <span style="color:var(--teal);">进入阅读 →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- PHASE 5 MODULES -->
+    <section class="card">
+      <h2>🌐 阶段五：横向扩展与前沿演进（全新扩展 · 全渠道 / 隐私计算 / AI 与架构成长）</h2>
+      <p class="sub">打破“只懂 Web”的边界：横向打通隔壁 App/CRM/Web2App 生态，吃透占据 30%–40% 研发 Roadmap 的全球隐私合规与 TEE 洁净室，再升维到多租户平台工程、AI/pLTV 与 Tech Lead PRD 评审心法！</p>
+
+      <div class="mod-grid">
+        <a class="mod-card" href="./12-app-offline-crm-signals.html" style="border-top-color:#0284c7;">
+          <div>
+            <span class="badge b-blue">模块 12 · 全渠道扩展</span>
+            <h3>全渠道信号：App (MMP / SKAN 4.0)、CRM 与 Web2App</h3>
+            <p>拆透 AppsFlyer/Adjust MMP 裁判与 SAN、iOS SKAN 4.0 / AdAttributionKit 匿名延迟回调、Offline/CRM 打破垃圾表单诅咒，以及海外爆火的 Web2App（W2A）避税避坑架构。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：全渠道形态对比器</span>
+              <span class="mod-tag">统一 Dataset SVG</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m12Prog" style="color:var(--emerald);">自查 0 / 4</span>
+            <span style="color:#0284c7;">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card" href="./13-privacy-pets-and-clean-rooms.html" style="border-top-color:var(--violet);">
+          <div>
+            <span class="badge b-violet">模块 13 · 隐私与 PETs</span>
+            <h3>全球隐私合规、PETs 隐私计算与数据洁净室</h3>
+            <p>拆透 GDPR / EU DMA 跨服务隔离、IAB TCF v2.2 / GPP、Consent Bit 全链路透传、DSAR 级联删除、硬件级 TEE 机密计算、PSI 隐私求交、差分隐私与 Data Clean Rooms。</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：合规路由裁决器</span>
+              <span class="mod-tag">TEE 洁净室 SVG</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m13Prog" style="color:var(--emerald);">自查 0 / 4</span>
+            <span style="color:var(--violet);">进入阅读 →</span>
+          </div>
+        </a>
+
+        <a class="mod-card" href="./14-signal-engineering-ai-and-career.html" style="border-top-color:var(--emerald);">
+          <div>
+            <span class="badge b-emerald">模块 14 · 终极升维</span>
+            <h3>Signal 平台工程演进、AI/pLTV 与 RD 成长路线</h3>
+            <p>拆透四车道多租户优先级隔离、Shadow Diff 零停机演进、单事件血缘 Trace、AI 时代 pLTV 合成信号与 Smart+ 混合建模，附 Tech Lead 级 PRD 需求评审“避坑雷达”！</p>
+            <div class="mod-tags">
+              <span class="mod-tag">互动：PRD 避坑雷达</span>
+              <span class="mod-tag">四车道隔离 SVG</span>
+            </div>
+          </div>
+          <div class="mod-foot">
+            <span id="m14Prog" style="color:var(--emerald);">自查 0 / 4</span>
+            <span style="color:var(--emerald);">进入阅读 →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- FUN ARCADE & FORTUNE WORKSHOP -->
+    <section class="card" id="sec-arcade">
+      <h2>🎮 Signal 趣味工坊（学累了来一局 30 秒精炼厂分拣 / 抽今日 On-call 护身符）</h2>
+      <p class="sub">把枯燥的后端校验规则做成上手即玩的 30 秒分拣挑战（支持键盘 <code>1</code>/<code>2</code>/<code>3</code>/<code>4</code> 极速操作），高分与连击可解锁 RPG 成就徽章！</p>
+
+      <div class="arcade-tabs" id="arcadeTabs">
+        <button type="button" class="arcade-tab active" data-arcade="game">⚙️ 30 秒《Signal 精炼厂分拣大作战》</button>
+        <button type="button" class="arcade-tab" data-arcade="fortune">🎰 《今日 On-call 护身符》扭蛋签</button>
+      </div>
+
+      <div id="arcadeGamePane" class="game-stage">
+        <div class="game-hud">
+          <div class="game-stat">
+            <div class="game-stat-val" id="gameTime">30s</div>
+            <div class="game-stat-lbl">剩余时间</div>
+          </div>
+          <div class="game-stat">
+            <div class="game-stat-val" id="gameScore">0</div>
+            <div class="game-stat-lbl">当前得分</div>
+          </div>
+          <div class="game-stat">
+            <div class="game-stat-val" id="gameCombo">x1</div>
+            <div class="game-stat-lbl">连击倍率</div>
+          </div>
+          <div class="game-stat">
+            <div class="game-stat-val" id="gameBest">0</div>
+            <div class="game-stat-lbl">历史最高分</div>
+          </div>
+        </div>
+
+        <div class="game-packet" id="gamePacket">
+          <div style="text-align:center;">
+            <div style="font-size:1.05rem;font-weight:800;margin-bottom:6px;">准备好接管 Signal 后处理精炼厂了吗？</div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:14px;">每条进来的事件包都有真实业务特征（空串假哈希、5min 合并窗、测试码、极值金额、竞对投毒等），30 秒内做出最精准的后处理分拣！</div>
+            <button type="button" class="btn-pill" id="gameStartBtn" style="background:linear-gradient(135deg,#2563eb,#0d9488);color:#fff;border:none;padding:9px 22px;font-weight:800;">🚀 开始 30 秒挑战</button>
+          </div>
+        </div>
+
+        <div class="game-actions" id="gameActions">
+          <button type="button" class="game-btn" data-act="pass" disabled>✅ 放行下游<small>[键 1] 健康信号直接放行</small></button>
+          <button type="button" class="game-btn" data-act="dedup" disabled>🧬 合并 / 去重<small>[键 2] 5m合并或48h去重</small></button>
+          <button type="button" class="game-btn" data-act="clean" disabled>✂️ 清洗 / 截断<small>[键 3] 置空假哈希/封顶/脱敏</small></button>
+          <button type="button" class="game-btn" data-act="block" disabled>🛡️ 拦截 / 进旁路<small>[键 4] 测试码/投毒/超7天</small></button>
+        </div>
+
+        <div class="game-feedback" id="gameFeedback">💡 提示：点击“开始 30 秒挑战”后，也可以直接敲键盘 <code>1</code> <code>2</code> <code>3</code> <code>4</code> 极速连击，单局 ≥ 100 分即可解锁专属成就！</div>
+      </div>
+
+      <div id="arcadeFortunePane" class="game-stage" style="display:none;">
+        <div class="fun-fortune-card" id="inlineFortuneBox">
+          <div class="fun-fortune-grade" id="inlineFortuneGrade">🎲 点击下方按钮摇一签</div>
+          <div style="font-size:1.1rem;font-weight:900;margin-bottom:6px;" id="inlineFortuneTitle">看看今天值班是“零报警之神”还是“排障大侦探”？</div>
+          <div class="fun-fortune-yi-ji">
+            <div class="fun-fortune-box"><strong style="color:var(--emerald);">✅ 今日宜</strong><div style="margin-top:4px;" id="inlineFortuneYi">先拿 pixel_id + event_id + log_id 三件套再定界</div></div>
+            <div class="fun-fortune-box"><strong style="color:var(--rose);">🚫 今日忌</strong><div style="margin-top:4px;" id="inlineFortuneJi">周五下班前裸改 48 小时去重逻辑</div></div>
+          </div>
+          <div class="fun-fortune-tip" id="inlineFortuneTip">💡 每次摇签都会附赠一条高频硬核 AdTech 冷知识，还能一键复制发给团队群乐一乐！</div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+            <button type="button" class="btn-pill" id="inlineDrawBtn" style="background:linear-gradient(135deg,#d97706,#e11d48);color:#fff;border:none;padding:8px 20px;font-weight:800;">🎰 摇一签今日护身符</button>
+            <button type="button" class="btn-pill" id="inlineCopyBtn">📋 复制签文发群里</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNIFIED PHASE 1 ARCHITECTURE SVG -->
+    <section class="card">
+      <h2>🗺️ 阶段一端到端贯通总图（控制面 × 写面 × 计算面 × 读面）</h2>
+      <p class="sub">把前三个模块真正拼在同一张蓝图上：看清你在公司每天维护的代码，是如何首尾咬合形成闭环的。</p>
+      <div class="diagram-box">
+        <svg viewBox="0 0 980 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="阶段一三大模块端到端闭环总图">
+          <defs>
+            <marker id="hArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+            </marker>
+            <marker id="hBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+          </defs>
+
+          <!-- Top: Module 1 Control & Read Plane -->
+          <rect x="20" y="16" width="940" height="84" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+          <rect x="20" y="16" width="245" height="25" rx="8" fill="#2563eb"/>
+          <text x="142" y="33" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">模块 1 · Events Manager（控制面 &amp; 读面）</text>
+          <text x="595" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">广告主/代理商唯一可视化总控台（BC 多级鉴权）</text>
+
+          <rect x="42" y="50" width="205" height="38" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+          <text x="144" y="73" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">配置写面: Token / 规则 / 白名单</text>
+
+          <rect x="276" y="50" width="205" height="38" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+          <text x="378" y="73" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">实时调试: Test Events (1-5s)</text>
+
+          <rect x="510" y="50" width="205" height="38" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+          <text x="612" y="73" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">健康体检: Diagnostics &amp; EMQ</text>
+
+          <rect x="744" y="50" width="196" height="38" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+          <text x="842" y="73" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">聚合看板: Overview &amp; 归因数</text>
+
+          <!-- Bottom Left: Module 2 Ingestion Write Plane -->
+          <rect x="20" y="146" width="290" height="174" rx="14" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+          <rect x="20" y="146" width="225" height="25" rx="8" fill="#0d9488"/>
+          <text x="132" y="163" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">模块 2 · 接入网关（高并发写面）</text>
+          <text x="165" y="194" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">Pixel + Events API 2.0 统一入口</text>
+          <text x="165" y="216" text-anchor="middle" font-size="10.2" fill="#0f766e">• 本地缓存 Token 鉴权 &amp; 域名白名单</text>
+          <text x="165" y="235" text-anchor="middle" font-size="10.2" fill="#0f766e">• 多级限流 429 &amp; Batch≤1000 拆包</text>
+          <text x="165" y="254" text-anchor="middle" font-size="10.2" fill="#0f766e">• Fatal 400 vs Warning 200 + log_id</text>
+          <text x="165" y="273" text-anchor="middle" font-size="10.2" fill="#0f766e">• 极轻异步入 MQ（或分流 Test 旁路）</text>
+          <text x="165" y="300" text-anchor="middle" font-size="10" font-weight="700" fill="#0d9488">← 来自 Shopify / sGTM / 自研 / Tracker</text>
+
+          <!-- Bottom Center: Module 3 Post-Processing Engine -->
+          <rect x="355" y="146" width="340" height="174" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+          <rect x="355" y="146" width="252" height="25" rx="8" fill="#7c3aed"/>
+          <text x="481" y="163" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">模块 3 · 后处理精炼厂（核心计算面）</text>
+          <text x="525" y="194" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">Flink / 流式引擎 + SSD KV 状态表</text>
+          <text x="525" y="216" text-anchor="middle" font-size="10.2" fill="#6d28d9">① URL 归一化 / Bad Hash / FX 折算 / 极值截断</text>
+          <text x="525" y="236" text-anchor="middle" font-size="10.2" fill="#6d28d9">② 5min 互补合并 + 48h 严格去重（防常量ID误杀）</text>
+          <text x="525" y="256" text-anchor="middle" font-size="10.2" fill="#6d28d9">③ Identity Graph 跨端匹配 + Catalog + 自定义转化</text>
+          <text x="525" y="276" text-anchor="middle" font-size="10.2" fill="#6d28d9">④ LDU / 合规降级过滤 + 全链路 Drop Reason 打点</text>
+          <text x="525" y="300" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3aed">6 大黄金指标监控 + Shadow Diff 4 层安全发布</text>
+
+          <!-- Bottom Right: Downstream (Phase 3 preview) -->
+          <rect x="740" y="146" width="220" height="174" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+          <rect x="740" y="146" width="185" height="25" rx="8" fill="#059669"/>
+          <text x="832" y="163" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">阶段三 · 下游商业化消费方</text>
+          <text x="850" y="196" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">① 归因引擎 (Attribution)</text>
+          <text x="850" y="220" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">② 算法出价 (oCPM / VBO)</text>
+          <text x="850" y="244" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">③ 受众 &amp; VSA 商品目录</text>
+          <text x="850" y="268" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">④ Ads Manager 报表/计费</text>
+          <text x="850" y="298" text-anchor="middle" font-size="9.8" fill="#047857">归因结果回流至顶部 Overview</text>
+
+          <!-- Closed-loop Arrows -->
+          <!-- Config push down -->
+          <line x1="144" y1="88" x2="144" y2="142" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#hBlue)"/>
+          <text x="88" y="122" font-size="9.5" fill="#2563eb">配置缓存下发</text>
+
+          <!-- Test bypass up -->
+          <path d="M 270 146 L 270 120 L 378 120 L 378 92" fill="none" stroke="#0d9488" stroke-width="1.8" marker-end="url(#hArr)"/>
+          <text x="328" y="114" text-anchor="middle" font-size="9.5" fill="#0f766e">Test 旁路</text>
+
+          <!-- Gateway -> Post -->
+          <line x1="310" y1="232" x2="351" y2="232" stroke="#64748b" stroke-width="2" marker-end="url(#hArr)"/>
+          <text x="330" y="224" text-anchor="middle" font-size="9.5" fill="var(--svg-sub)">MQ</text>
+
+          <!-- Post -> Diagnostics up -->
+          <line x1="612" y1="146" x2="612" y2="92" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#hArr)"/>
+          <text x="556" y="122" font-size="9.5" fill="#b45309">Drop/EMQ 打点</text>
+
+          <!-- Post -> Downstream -->
+          <line x1="695" y1="232" x2="736" y2="232" stroke="#64748b" stroke-width="2" marker-end="url(#hArr)"/>
+
+          <!-- Downstream -> Overview up -->
+          <line x1="842" y1="146" x2="842" y2="92" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#hArr)"/>
+          <text x="898" y="122" font-size="9.5" fill="#6d28d9">聚合/归因回流</text>
+        </svg>
+        <div class="diagram-caption">图：阶段一三大核心模块端到端闭环总图——控制配置向下发、原始信号向右炼、健康诊断与归因统计向上回流</div>
+      </div>
+    </section>
+
+    <!-- GLOSSARY -->
+    <section class="card">
+      <h2>📖 全系列五阶段高频术语与三巨头对照速查词典（47 词）</h2>
+      <p class="sub">开会、看文档或跨团队排障遇到陌生缩写，按阶段筛选或直接输入关键词，秒查大白话定义、三巨头对应概念并直达原章节：</p>
+
+      <div class="search-bar">
+        <input class="search-input" id="glossarySearch" type="text" placeholder="搜索术语，如：EMQ、SKAN 4.0、Web2App、TEE、EU DMA、pLTV、MTL、RoaringBitmap..." />
+      </div>
+      <div class="filter-bar" id="glossaryFilters">
+        <button type="button" class="filter-pill active" data-phase="all">全部阶段</button>
+        <button type="button" class="filter-pill" data-phase="1">阶段一 · 核心自留地</button>
+        <button type="button" class="filter-pill" data-phase="2">阶段二 · 紧邻上游</button>
+        <button type="button" class="filter-pill" data-phase="3">阶段三 · 紧邻下游</button>
+        <button type="button" class="filter-pill" data-phase="4">阶段四 · 全景与攻防</button>
+        <button type="button" class="filter-pill" data-phase="5">阶段五 · 横向与前沿</button>
+        <span class="glossary-count" id="glossaryCount">显示 47 / 47 条</span>
+      </div>
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+
+    <!-- COMPLETION GUIDE -->
+    <section class="card">
+      <h2>🎓 全系列 11 模块通关后的“4 周职场落地节奏建议”</h2>
+      <div class="road-grid">
+        <div class="road-col">
+          <span class="badge b-blue">第 1–2 周 · 吃透自留地</span>
+          <h4>带着 24 问摸清阶段一</h4>
+          <ul class="road-list">
+            <li>结合 <strong>模块 1 / 2 / 3</strong> 的自查清单，把公司真实微服务、Topic、DB、Drop 枚举一一填入个人笔记。</li>
+            <li>用真实 <code>pixel_id + event_id</code> 跑通一次端到端查日志。</li>
+          </ul>
+        </div>
+        <div class="road-col">
+          <span class="badge b-emerald">第 3 周 · 约聊上下游</span>
+          <h4>带着图谱与精准问题 1-on-1</h4>
+          <ul class="road-list">
+            <li>拿着 <strong>模块 4–8</strong> 的契约问题清单，分别找上游 Pixel 同学和下游归因/算法同学聊 20 分钟。</li>
+            <li>从此需求评审一眼看出上下游影响面。</li>
+          </ul>
+        </div>
+        <div class="road-col">
+          <span class="badge b-violet">第 4 周+ · 成为定界专家</span>
+          <h4>用模块 10–11 掌控 On-call</h4>
+          <ul class="road-list">
+            <li>把 <strong>模块 11 的 On-call 控制台</strong>当案头速查卡，每次答疑坚持“要 Key → L1~L5 定界 → 三段式答复”。</li>
+            <li>攒 20 个真实 Case，你将成为组里最稳的业务专家！</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      海外效果广告 Signal 全链路知识库 · 100% 离线可用 · 所有自查勾选进度均实时保存在你的本地浏览器
+    </footer>
+  </div>
+
+  <script src="./adtech-fun.js"></script>
+  <script>
+    (function () {
+      // 1. Theme toggle (shared across all modules)
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncThemeBtn() {
+        themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式';
+      }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('em_notes_theme', next);
+        syncThemeBtn();
+      });
+
+      // 2. Sync checklist progress from all 11 modules (live on pageshow & storage!)
+      function countDone(key) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(key) || '{}');
+          return Object.keys(obj).filter(function (k) { return Boolean(obj[k]); }).length;
+        } catch (e) {
+          return 0;
+        }
+      }
+      function syncAllChecklists() {
+        const c1 = countDone('em_mod1_checklist_v2');
+        const c2 = countDone('em_mod2_checklist_v1');
+        const c3 = countDone('em_mod3_checklist_v1');
+        const c4 = countDone('em_mod4_checklist_v1');
+        const c5 = countDone('em_mod5_checklist_v1');
+        const c6 = countDone('em_mod6_checklist_v1');
+        const c7 = countDone('em_mod7_checklist_v1');
+        const c8 = countDone('em_mod8_checklist_v1');
+        const c9 = countDone('em_mod9_checklist_v1');
+        const c10 = countDone('em_mod10_checklist_v1');
+        const c11 = countDone('em_mod11_checklist_v1');
+        const c12 = countDone('em_mod12_checklist_v1');
+        const c13 = countDone('em_mod13_checklist_v1');
+        const c14 = countDone('em_mod14_checklist_v1');
+        document.getElementById('m1Prog').textContent = '自查 ' + c1 + ' / 8';
+        document.getElementById('m2Prog').textContent = '自查 ' + c2 + ' / 8';
+        document.getElementById('m3Prog').textContent = '自查 ' + c3 + ' / 8';
+        document.getElementById('m4Prog').textContent = '自查 ' + c4 + ' / 6';
+        document.getElementById('m5Prog').textContent = '自查 ' + c5 + ' / 6';
+        document.getElementById('m6Prog').textContent = '自查 ' + c6 + ' / 6';
+        document.getElementById('m7Prog').textContent = '自查 ' + c7 + ' / 6';
+        document.getElementById('m8Prog').textContent = '自查 ' + c8 + ' / 6';
+        document.getElementById('m9Prog').textContent = '自查 ' + c9 + ' / 4';
+        document.getElementById('m10Prog').textContent = '自查 ' + c10 + ' / 4';
+        document.getElementById('m11Prog').textContent = '自查 ' + c11 + ' / 4';
+        document.getElementById('m12Prog').textContent = '自查 ' + c12 + ' / 4';
+        document.getElementById('m13Prog').textContent = '自查 ' + c13 + ' / 4';
+        document.getElementById('m14Prog').textContent = '自查 ' + c14 + ' / 4';
+        document.getElementById('totalCheckStat').textContent = (c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14) + ' / 78';
+      }
+      syncAllChecklists();
+      window.addEventListener('pageshow', syncAllChecklists);
+      window.addEventListener('storage', syncAllChecklists);
+
+      // 3. Searchable & Phase-Filterable Glossary (37 terms)
+      const glossary = [
+        { phase: '1', term: 'EMQ (Event Match Quality)', mod: '模块 1', href: './01-events-manager-web.html#sec-emq-sim', desc: '0–10 分评估转化事件所带匹配键能匹配回平台注册用户的把握程度。浅层浏览 5 分正常，深层支付应冲 7.5+；且 EMQ 高不等于归因数一定高。', tri: 'TikTok: EMQ ｜ Meta: EMQ (鼻祖) ｜ Google: Enhanced Conversions Match Rate' },
+        { phase: '1', term: 'ttclid / fbc / gclid (Click ID)', mod: '模块 2', href: './02-events-api.html#sec-engineering', desc: '用户点击广告跳落地页时 URL 携带的唯一点击标识，确定性匹配权重最高，需存进第一方 Cookie 或订单表透传给服务端 API。', tri: 'TikTok: ttclid ｜ Meta: fbclid / _fbc ｜ Google: gclid / wbraid / gbraid' },
+        { phase: '1', term: '_ttp / _fbp (第一方浏览器 Cookie)', mod: '模块 2', href: './02-events-api.html#sec-engineering', desc: 'Pixel JS 在广告主自家域名下写入的第一方会话 Cookie，串联浏览器行为并与 EAPI 形成互补。', tri: 'TikTok: _ttp ｜ Meta: _fbp ｜ Google: _gcl_aw / _ga' },
+        { phase: '1', term: '5min 合并 + 48h 去重 (Deduplication)', mod: '模块 3', href: './03-signal-post-processing.html#sec-dedup-sim', desc: '按 event_source_id + event + event_id 去重：先到先保留，5 分钟内到达的副本会合并补充参数，5min~48h 内严格丢弃，超 48h 视为新事件。', tri: 'TikTok: 5min合并+48h去重 ｜ Meta: 48h 去重 ｜ Google: transaction_id 去重' },
+        { phase: '1', term: 'LDU (Limited Data Use)', mod: '模块 2', href: './02-events-api.html#sec-protocol', desc: '限制数据使用标记，主要应对美国加州 CCPA/CPRA 等州隐私法；开启后禁止将该转化用于个性化广告定向与受众构建。', tri: 'TikTok: limited_data_use ｜ Meta: data_processing_options:["LDU"] ｜ Google: RDP' },
+        { phase: '1', term: 'Core Setup / Data Restrictions', mod: '模块 1', href: './01-events-manager-web.html#sec-advertiser', desc: '针对医疗健康、金融等敏感行业的自动数据限制机制，会强制剥离 URL 路径参数与自定义字段，甚至封禁中下游转化优化。', tri: 'Meta 最严 (Health & Wellness Core Setup) ｜ TikTok/Google 亦有严格合规红线' },
+        { phase: '1', term: 'Consent Mode v2', mod: '模块 1', href: './01-events-manager-web.html#sec-product', desc: 'Google 应对欧盟 EEA 合规的同意信号机制：用户拒绝 Cookie 时改发无 Cookie 匿名 Ping，并由机器学习做转化建模补齐。', tri: 'Google 核心主推 ｜ TikTok & Meta 均支持通过 CMP 透传同意状态' },
+        { phase: '1', term: 'Catalog Match Rate (目录匹配率)', mod: '模块 1', href: './01-events-manager-web.html#sec-catalog', desc: '事件上报的 content_id 与商品目录 SKU 精确匹配的比例（官方建议 ≥90%），决定动态商品广告（VSA/DPA）能否精准重定向。', tri: 'TikTok: Catalog Match Rate ｜ Meta: Catalog Match Rate ｜ Google: Merchant Center ID' },
+        { phase: '1', term: 'Custom Conversions (自定义转化)', mod: '模块 1', href: './01-events-manager-web.html#sec-concepts', desc: '不改网站代码，在 Events Manager 里基于已有事件 + 条件（如 value>200）动态派生出的高价值优化目标，在后处理规则引擎里实时评估。', tri: 'TikTok / Meta 均称 Custom Conversions ｜ Google 靠 GTM/GA4 规则派生' },
+        { phase: '1', term: 'Bad Hash Blocklist (空串假哈希)', mod: '模块 1', href: './01-events-manager-web.html#sec-pitfalls', desc: '广告主把空串 ""（SHA-256 为 e3b0c442...）或 "null" 做了哈希，能骗过 64 位十六进制正则但匹配率为 0，必须靠黑名单拦截置空。', tri: '全行业信号网关与后处理必配防线' },
+        { phase: '1', term: 'Winsorization (极值金额截断)', mod: '模块 3', href: './03-signal-post-processing.html#sec-identity', desc: '面对测试单 value=999999 或假金额注入，保留转化计数但对喂给 VBO 模型的金额做静态上限或 IQR 动态封顶，防模型梯度爆炸。', tri: 'Meta / TikTok / Google VBO 价值优化通用后处理防线' },
+        { phase: '1', term: 'Traffic Permissions (域名白名单)', mod: '模块 1', href: './01-events-manager-web.html#sec-advertiser', desc: '限制仅授权域名（Allowlist）可向该 Pixel 发送事件，防止竞对扒走公开 Pixel ID 后疯狂灌假转化实施“信号投毒（Poisoning）”。', tri: 'Meta: Traffic Permissions ｜ TikTok: 域名访问控制 ｜ Google: 域名验证/sGTM' },
+        { phase: '1', term: 'Partial Success (批处理部分成功)', mod: '模块 2', href: './02-events-api.html#sec-product', desc: '1,000 条 Batch 里若 1 条出错，只拒那 1 条而放行其余 999 条的设计；反面是 All-or-Nothing（如 Meta CAPI 混入 1 条超 7 天事件即整批拒收）。', tri: 'Google Ads API partial_failure 标杆 ｜ TikTok/Meta 均需关注批校验策略' },
+        { phase: '1', term: 'Conversion Adjustments (转化调整)', mod: '模块 2', href: './02-events-api.html#sec-product', desc: 'Google Ads API 独门绝技：支持在订单退货或部分退款后，按 transaction_id 事后撤回或修改已上报的转化金额。', tri: 'Google 原生强支持 ｜ 对 COD 拒签与电商退货痛点极具启发' },
+        { phase: '1', term: 'Identity Graph (身份图谱)', mod: '模块 3', href: './03-signal-post-processing.html#sec-identity', desc: '将 Click ID、Cookie、哈希邮箱/手机号、设备 ID 缝合成统一用户簇的底层图谱，是实现“手机点广告→电脑下单”跨设备归因的核心。', tri: '三大平台各自私有高价值围墙花园核心资产' },
+        { phase: '1', term: 'Shadow Traffic Diff (影子双跑)', mod: '模块 3', href: './03-signal-post-processing.html#sec-distributed', desc: '后处理高危改动上线前，复制 1% 线上真实流量打给新版本并比对输出差异（绝不发给真实下游），是防大盘 P0 断流事故的必备防线。', tri: '大厂核心数据链路标准发布工程实践' },
+        { phase: '2', term: 'Safari ITP (7天/24小时上限)', mod: '模块 4', href: './04-pixel-and-signal-loss.html#sec-itp', desc: 'Apple Safari（含 iOS 全系浏览器）对前端 JS 写入的第一方 Cookie 强行限期 7 天；若来自带 Link Decoration 追踪参数链接则直接砍到 24 小时！', tri: '对抗手段：自有子域 sGTM HTTP Set-Cookie + Events API / CAPI' },
+        { phase: '2', term: 'iOS 17+ Link Tracking Protection (LTP)', mod: '模块 4', href: './04-pixel-and-signal-loss.html#sec-killers', desc: '在 Safari 隐私浏览、Apple Mail、iMessage 分享中自动切除 URL 里的 fbclid / gclid 等点击参数，落地页第 1 秒即失去 Click ID。', tri: 'Google 用 wbraid/gbraid 缓解；全行业依赖 S2S 强 PII 匹配' },
+        { phase: '2', term: 'Double-Hashing (二次哈希惨案)', mod: '模块 4', href: './04-pixel-and-signal-loss.html#sec-stories', desc: '前端已手动 SHA-256，结果 AAM 或 GTM 模板又哈希了一遍，长度依然 64 位合法十六进制，但下游匹配率直接归零！', tri: '全平台最隐蔽的 200 OK 静默翻车点' },
+        { phase: '2', term: 'Subdomain Cookie 作用域陷阱', mod: '模块 4', href: './04-pixel-and-signal-loss.html#sec-backend', desc: '落地页写 Cookie 未设根域 Domain=.brand.com 而落在 www.brand.com，跳转 checkout.brand.com 支付时读不到 _ttp/ttclid 导致归因断链。', tri: '多子域独立站 & 第三方支付跳转高频丢单元凶' },
+        { phase: '2', term: 'Shopify Web Pixels Sandbox', mod: '模块 5', href: './05-upstream-ecosystem-integrations.html#sec-shopify', desc: 'Shopify Checkout Extensibility 把追踪代码关进 Web Worker 或隐藏 iframe 沙箱：禁读 DOM、Cookie 隔离，老脚本读 URL 会变成 /wpm@.../sandbox/modern/。', tri: '官方 TikTok / Meta Shopify App + Webhook S2S 解决' },
+        { phase: '2', term: 'Express Checkout (Shop Pay / Apple Pay)', mod: '模块 5', href: './05-upstream-ecosystem-integrations.html#sec-defense', desc: '商品页一键拉起支付浮层直接成交，完全跳过常规结账页与 Thank You 页，前端 Pixel 极易丢单，必须靠 Cart Attributes 透传 + 服务端 Webhook EAPI 兜底。', tri: '欧美独立站占比 30%–50% 的高频漏单盲区' },
+        { phase: '2', term: 'Server-side GTM (sGTM / Stape)', mod: '模块 5', href: './05-upstream-ecosystem-integrations.html#sec-sgtm', desc: '将收集端点挂在品牌自有子域（如 metrics.brand.com）云容器，一份请求分发三巨头并用 HTTP Set-Cookie 绕过 Safari ITP 限制。', tri: 'TikTok / Meta / Google 全兼容，严防代理 IP 覆盖坑' },
+        { phase: '2', term: 'S2S Postback (Voluum / RedTrack)', mod: '模块 5', href: './05-upstream-ecosystem-integrations.html#sec-tracker', desc: '套利与联盟营销依赖第三方追踪器保存 clickid ↔ ttclid 映射，外部成交回调 Tracker 后再纯服务端打进 TikTok Events API。', tri: '严禁与落地页 sGTM 同时回传造成无共同 ID 冲突双发' },
+        { phase: '3', term: 'CTA / EVTA (≥6s) / VTA 归因', mod: '模块 6', href: './06-attribution-and-discrepancy.html#sec-types', desc: '点击归因(CTA)、深度观看≥6秒归因(EVTA)与曝光归因(VTA)；TikTok 按互动日回溯记账，GA4 按转化日且默认 Last-Click，故两套报表天然对不上。', tri: 'TikTok EVTA 特色 ｜ Meta CTA/VTA ｜ Google DDA 数据驱动归因' },
+        { phase: '3', term: 'Click Flooding / 归因劫持与撤回 (-1/+1)', mod: '模块 6', href: './06-attribution-and-discrepancy.html#sec-engine', desc: '黑产批量伪造点击抢占 Last-Click 功劳；正常场景下高优 Click 迟到还会触发归因引擎发 -1 撤回原 VTA 并 +1 记给新 CTA。', tri: '全行业归因时空 Join 与反作弊校验核心难题' },
+        { phase: '3', term: 'Incrementality Lift & MMM (Meridian / Robyn)', mod: '模块 6', href: './06-attribution-and-discrepancy.html#sec-trifecta', desc: '解决围墙花园重复抢功的因果真相工具：Lift 靠实验/对照组测真实增量，MMM 靠零 Cookie 宏观回归算渠道饱和边际曲线。', tri: 'Google Meridian / Lift ｜ Meta Robyn / Conversion Lift ｜ TikTok Lift' },
+        { phase: '3', term: 'oCPM / eCPM 灵魂竞价公式', mod: '模块 7', href: './07-ads-ranking-and-optimization.html#sec-ecpm', desc: 'eCPM = Bid × pCTR × pCVR × 1000。Signal 丢单或断流直接压低 pCVR 导致 eCPM 竞价惨败，触发掉量死亡螺旋。', tri: 'TikTok / Meta / Google 效果广告统一底层竞价心脏' },
+        { phase: '3', term: 'MTL (多任务学习) & PID Pacing', mod: '模块 7', href: './07-ads-ranking-and-optimization.html#sec-stories', desc: '精排靠 MTL 共享底座，借高频 ViewContent/AddToCart 缓解下单样本稀疏；PID Pacing 按日预算节奏控速，突改预算 >30% 易重置冷启动。', tri: '解释为何产品总催报全漏斗事件 & 忌讳频繁猛调预算' },
+        { phase: '3', term: 'VBO (价值优化) & Conversion Delay', mod: '模块 7', href: './07-ads-ranking-and-optimization.html#sec-delay', desc: 'VBO 专捕高客单鲸鱼买家；延迟转化会导致在线学习先误标假负样本(Label=0)，故低延迟 EAPI 回传与 50 转化冷启动极其关键。', tri: 'TikTok VBO / Min ROAS ｜ Meta Value Optimization ｜ Google tROAS' },
+        { phase: '3', term: 'RoaringBitmap 受众 & Billing IVT 退款', mod: '模块 8', href: './08-reporting-audiences-catalog.html#sec-benchmark', desc: '自定义受众常用 RoaringBitmap 压缩存储且低于 1,000 人触发隐私门槛禁投；实时报表与 T+1 计费对账差异常源自 IVT 无效点击过滤与自动退款。', tri: 'TikTok / Meta / Google 受众隐私阈值与计费强一致通用机制' },
+        { phase: '3', term: 'VSA / ASC / PMax (全自动电商新铁三角)', mod: '模块 8', href: './08-reporting-audiences-catalog.html#sec-benchmark', desc: '手动人群定向退场，高质量 Signal + 优质创意 + 干净商品目录（content_id 匹配率≥90%）成为 AI 自动投放时代新铁三角。', tri: 'TikTok VSA/Smart+ ｜ Meta Advantage+ Shopping (ASC) ｜ Google PMax' },
+        { phase: '4', term: 'Ads Serving (召回 / 排序 / 竞价 / Pacing)', mod: '模块 9', href: './09-full-ads-lifecycle.html#sec-flywheel', desc: '毫秒级完成候选广告初筛(Retrieval)、神经网络算 pCTR/pCVR/pValue(Ranking)、eCPM 竞价与预算平滑(Pacing)，全部高度依赖 Signal 喂出的模型权重。', tri: '海外效果广告通用在线投放引擎四段式骨架' },
+        { phase: '4', term: 'Pixel Farming (万能母 Pixel 灰产)', mod: '模块 10', href: './10-arbitrage-fraud-and-edge-cases.html#sec-decoder', desc: '灰产把多个高风险违规站点的转化集中喂进 1 个母 Pixel，通过 BC 共享给新户秒过冷启动，倒逼平台实施跨主体 BC 共享风控与违规资产连坐封禁。', tri: 'Meta / TikTok 跨组织资产共享风控重点打击对象' },
+        { phase: '4', term: 'Cloaking (斗篷审核对抗)', mod: '模块 10', href: './10-arbitrage-fraud-and-edge-cases.html#sec-table', desc: '灰产落地页识别审核爬虫展示合规白页，对真实用户瞬间 302 跳转至仿牌/黑五类黑页，常造成 Referrer 与落地页域名异常割裂。', tri: '全行业风控与落地页一致性巡检重点打击对象' },
+        { phase: '4', term: 'False Positive (风控误杀权衡)', mod: '模块 10', href: './10-arbitrage-fraud-and-edge-cases.html#sec-fp', desc: '黑五 20x 爆单被限流或保健品品牌被误判医疗 Core Setup，一次误杀损失大客户数百万消耗；须靠白名单梯度、Shadow 试跑与分级降级兜底。', tri: '反作弊准确率与平台大客收入之间的永恒天平' },
+        { phase: '4', term: '5 层端到端定界漏斗 (L1–L5 SOP)', mod: '模块 11', href: './11-unsolved-problems-and-troubleshooting.html#sec-5layer', desc: '拿住 pixel_id + event_id + log_id，从端侧生态(L1) → 网关(L2) → 后处理(L3) → 下游引擎(L4) → 报表口径(L5)逐层切分，15 分钟精准定责！', tri: 'Signal 后端 RD 告别盲猜、建立确定性的日常核心方法论' },
+        { phase: '5', term: 'MMP & SAN (App 归因中立裁判)', mod: '模块 12', href: './12-app-offline-crm-signals.html#sec-mmp-skan', desc: 'AppsFlyer / Adjust / Branch 等第三方移动归因伙伴居中向 TikTok/Meta/Google 等 SAN 自归因媒体询证并判出唯一赢家，再发 Postback 喂模型。', tri: 'App 生态区别于 Web 缺乏中立裁判的核心基础设施' },
+        { phase: '5', term: 'SKAN 4.0 / Apple AdAttributionKit', mod: '模块 12', href: './12-app-offline-crm-signals.html#sec-mmp-skan', desc: '苹果 iOS 无个人 ID 隐私归因框架：3 个延迟 Postback 窗（24h–144h 随机延迟）+ Crowd Anonymity 阈值降级（Fine 0–63 变 Coarse low/mid/high）。', tri: '倒逼全行业建立概率建模体系与转向 Web2App 赛道' },
+        { phase: '5', term: 'Web2App (W2A 订阅增长架构)', mod: '模块 12', href: './12-app-offline-crm-signals.html#sec-w2a', desc: 'TikTok 广告→网页测评→Stripe 网页扣款→引导下载 App：省去 30% 苹果抽成，并绕开 SKAN 黑盒直连 Web Pixel + EAPI 秒级喂 VBO，严防 Web+App 双计！', tri: '短剧/AI/健身/语言类 App 海外增长最火爆的新范式' },
+        { phase: '5', term: 'CRM / Offline 长窗线索回传', mod: '模块 12', href: './12-app-offline-crm-signals.html#sec-offline-crm', desc: '高客单/B2B 行业将 Salesforce/HubSpot 里的 QualifiedLead/ConvertedLead 经服务端回传（需支持 28–90 天长窗），彻底打破“垃圾表单诅咒”。', tri: 'TikTok CRM EAPI ｜ Meta CAPI for CRM ｜ Google OCI' },
+        { phase: '5', term: 'EU DMA & IAB TCF v2.2 / GPP', mod: '模块 13', href: './13-privacy-pets-and-clean-rooms.html#sec-regs', desc: 'EU DMA 禁止看门人平台未经单独授权跨核心服务混用数据；TCF v2.2（欧）与 GPP（美多州）是 CMP 向后端透传同意状态的统一标准字符串。', tri: '占据海外 Signal 团队 30%–40% 研发 Roadmap 的核心合规底座' },
+        { phase: '5', term: 'TEE 机密计算 & PSI 隐私求交', mod: '模块 13', href: './13-privacy-pets-and-clean-rooms.html#sec-pets', desc: 'TEE（AWS Nitro / Google Confidential Space）在硬件加密飞地里运行匹配；PSI 密码学协议确保双方算交集时不向对方泄露未交集名单。', tri: '未来五年跨公司数据协作与隐私匹配的核心工程底座' },
+        { phase: '5', term: 'Differential Privacy & Data Clean Rooms', mod: '模块 13', href: './13-privacy-pets-and-clean-rooms.html#sec-pets', desc: '差分隐私通过数学校准噪声防反推个体；Data Clean Rooms（ADH/AWS/Snowflake）叠加 k-匿名人数门槛让大品牌安全测跨媒 Lift 增量。', tri: 'Google Ads Data Hub ｜ AWS/Snowflake Clean Rooms ｜ Meta AA' },
+        { phase: '5', term: 'DSAR 被遗忘权 & Data Residency', mod: '模块 13', href: './13-privacy-pets-and-clean-rooms.html#sec-backend', desc: '用户行使删除权须在法定时限内级联清理图谱与受众；EU/US/Global 流量必须在接入层即物理路由至法定属地机房，严禁跨区复制原始明细。', tri: '漏透传 Consent Bit 或明文 PII 落盘均属 P0 隐私事故' },
+        { phase: '5', term: '多租户四车道优先级隔离', mod: '模块 14', href: './14-signal-engineering-ai-and-career.html#sec-arch', desc: '把 Test Events 旁路、高价值支付快车道（CompletePayment）、常规浏览车道（PageView）与 Shadow Diff 车道物理拆开，严防异常大流量拖垮支付延迟！', tri: '高并发多租户 Signal 平台稳如泰山的核心架构基石' },
+        { phase: '5', term: 'pLTV (预测终身价值合成信号)', mod: '模块 14', href: './14-signal-engineering-ai-and-career.html#sec-ai', desc: '订阅/手游/高复购品牌等不及 90 天真实 LTV，在首单第 5 分钟用 ML 模型算出 90 天预测价值经 Events API 回传喂给 VBO，把慢信号变实时信号！', tri: 'Smart+ / ASC / PMax 黑盒 AI 投放时代广告主最强新杠杆' }
+      ];
+
+      const grid = document.getElementById('glossaryGrid');
+      const searchInput = document.getElementById('glossarySearch');
+      const filterBtns = Array.from(document.querySelectorAll('#glossaryFilters .filter-pill'));
+      const glossaryCount = document.getElementById('glossaryCount');
+      let activePhase = 'all';
+
+      function renderGlossary() {
+        const kw = (searchInput.value || '').trim().toLowerCase();
+        const list = glossary.filter(function (g) {
+          if (activePhase !== 'all' && g.phase !== activePhase) return false;
+          if (!kw) return true;
+          return (g.term + ' ' + g.desc + ' ' + g.tri + ' ' + g.mod).toLowerCase().indexOf(kw) !== -1;
+        });
+        glossaryCount.textContent = '显示 ' + list.length + ' / ' + glossary.length + ' 条';
+        if (list.length === 0) {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:20px;">未找到匹配术语，换个关键词或切换“全部阶段”试试？</div>';
+          return;
+        }
+        grid.innerHTML = list.map(function (g) {
+          return '<div class="g-card">' +
+            '<div class="g-top"><span class="g-term">' + g.term + '</span><a class="g-link" href="' + g.href + '">出自 ' + g.mod + ' →</a></div>' +
+            '<p class="g-desc">' + g.desc + '</p>' +
+            '<p class="g-tri"><strong>三巨头对照：</strong>' + g.tri + '</p>' +
+          '</div>';
+        }).join('');
+      }
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activePhase = btn.getAttribute('data-phase');
+          filterBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          renderGlossary();
+        });
+      });
+      searchInput.addEventListener('input', renderGlossary);
+      renderGlossary();
+
+      // 4. Hero Live Signal Stream Canvas (interactive click-to-pulse!)
+      const heroCanvas = document.getElementById('heroSignalCanvas');
+      if (heroCanvas && heroCanvas.getContext) {
+        const ctx = heroCanvas.getContext('2d');
+        const labels = ['PageView', 'AddToCart', 'CompletePayment', 'EAPI 200 OK', 'Dedup ✓', 'EMQ 9.1', 'oCPM ↑', 'sGTM 1st-Party', 'ttclid Match'];
+        let W = 0, H = 0;
+        const packets = [];
+        const ripples = [];
+        let pulseClicks = 0;
+
+        function resizeCanvas() {
+          const rect = heroCanvas.parentElement.getBoundingClientRect();
+          W = Math.max(300, Math.floor(rect.width));
+          H = Math.max(220, Math.floor(rect.height));
+          heroCanvas.width = W;
+          heroCanvas.height = H;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        for (let i = 0; i < 14; i++) {
+          packets.push({
+            x: Math.random() * 1100,
+            lane: i % 4,
+            speed: 0.45 + Math.random() * 0.75,
+            label: labels[i % labels.length],
+            color: ['#38bdf8', '#34d399', '#c084fc', '#fbbf24'][i % 4]
+          });
+        }
+
+        function laneY(lane, x) {
+          const base = H * (0.2 + lane * 0.22);
+          return base + Math.sin(x * 0.008 + lane * 1.6) * 18;
+        }
+
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let heroVisible = true;
+        let heroRaf = null;
+
+        function renderHeroFrame(advance) {
+          ctx.clearRect(0, 0, W, H);
+          // subtle curved signal lanes
+          for (let l = 0; l < 4; l++) {
+            ctx.beginPath();
+            for (let x = 0; x <= W; x += 24) {
+              const y = laneY(l, x);
+              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+
+          // moving signal packets
+          packets.forEach(function (pk) {
+            if (advance) {
+              pk.x += pk.speed;
+              if (pk.x > W + 110) pk.x = -110;
+            }
+            const y = laneY(pk.lane, pk.x);
+            ctx.beginPath();
+            ctx.arc(pk.x, y, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = pk.color;
+            ctx.fill();
+
+            ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.42)';
+            ctx.fillText(pk.label, pk.x + 8, y + 3);
+          });
+
+          // interactive click ripples
+          for (let i = ripples.length - 1; i >= 0; i--) {
+            const rp = ripples[i];
+            rp.r += 3.2;
+            rp.alpha -= 0.022;
+            if (rp.alpha <= 0) { ripples.splice(i, 1); continue; }
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(56, 189, 248, ' + rp.alpha.toFixed(2) + ')';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+
+        function drawHero() {
+          if (document.hidden || !heroVisible) {
+            heroRaf = null;
+            return;
+          }
+          renderHeroFrame(!reduceMotion);
+          if (!reduceMotion || ripples.length > 0) {
+            heroRaf = requestAnimationFrame(drawHero);
+          } else {
+            heroRaf = null;
+          }
+        }
+        function ensureHeroLoop() {
+          if (!heroRaf && !document.hidden && heroVisible) heroRaf = requestAnimationFrame(drawHero);
+        }
+        renderHeroFrame(false);
+        if (!reduceMotion) ensureHeroLoop();
+
+        if (window.IntersectionObserver) {
+          const io = new IntersectionObserver(function (entries) {
+            heroVisible = Boolean(entries[0] && entries[0].isIntersecting);
+            if (heroVisible && !reduceMotion) ensureHeroLoop();
+          }, { threshold: 0.02 });
+          io.observe(heroCanvas.parentElement);
+        }
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && heroVisible && !reduceMotion) ensureHeroLoop();
+        });
+
+        heroCanvas.addEventListener('click', function (e) {
+          const rect = heroCanvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          ripples.push({ x: x, y: y, r: 8, alpha: 0.9 });
+          ripples.push({ x: x, y: y, r: 2, alpha: 0.65 });
+          ensureHeroLoop();
+          pulseClicks++;
+          if (window.AdTechFun) {
+            window.AdTechFun.playSound('pop');
+            window.AdTechFun.floatXp('📡 200 OK · Signal #' + pulseClicks, e.clientX, e.clientY);
+            if (pulseClicks === 5) {
+              window.AdTechFun.unlockBadge('signal_lucky');
+              window.AdTechFun.addBonusXp(50, '发射 5 次测试信号脉冲触发彩蛋！', e.clientX, e.clientY);
+              window.AdTechFun.celebrate(e.clientX, e.clientY, 70);
+            }
+          }
+        });
+      }
+
+      // 5. Arcade Tabs (Game vs Inline Fortune)
+      const arcadeTabBtns = Array.from(document.querySelectorAll('#arcadeTabs .arcade-tab'));
+      const gamePane = document.getElementById('arcadeGamePane');
+      const fortunePane = document.getElementById('arcadeFortunePane');
+      arcadeTabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-arcade');
+          arcadeTabBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          gamePane.style.display = target === 'game' ? 'block' : 'none';
+          fortunePane.style.display = target === 'fortune' ? 'block' : 'none';
+          if (window.AdTechFun) window.AdTechFun.playSound('tick');
+        });
+      });
+
+      // 6. 30-Second Signal Refinery Sorting Mini-Game
+      const gameCards = [
+        { tag: 'EAPI · CompletePayment', payload: 'event_id="ord_9821" · ttclid="E.C.P..." · email="8a4f..."(合规哈希) · value=89 USD', ans: 'pass', why: '字段干净、身份键完整、白名单域名合规，直接放行下游归因与 oCPM 模型！' },
+        { tag: 'EAPI · 补发副本（35秒到达）', payload: 'event_id="ord_9821" · 35秒前刚收到 Pixel，现 EAPI 补传哈希手机号与邮箱', ans: 'dedup', why: '命中 TikTok 5 分钟互补合并窗！保留首条计数，并把 EAPI 的强 PII 合并补全！' },
+        { tag: 'EAPI · 延迟重发（3小时后）', payload: 'event_id="ord_7701" · 3小时前已处理同事件，现客户端重试再次上报', ans: 'dedup', why: '超过 5 分钟但在 48 小时内，触发严格去重丢弃，防止报表与 ROAS 虚高翻倍！' },
+        { tag: 'EAPI · 疑似假哈希告警', payload: 'CompletePayment · email="e3b0c44298fc1c149afbf4c8996fb924..." (空串 "" SHA-256!) · value=45', ans: 'clean', why: '命中 Bad Hash 黑名单！置空假哈希避免污染 Identity Graph，订单本身清洗后放行！' },
+        { tag: 'Pixel · 异常极值金额', payload: 'CompletePayment · 商家测试单 value=99999999 USD · event_id="test_whale_1"', ans: 'clean', why: '触发 Winsorization 极值封顶截断！保住珍贵的转化正样本，同时防止 VBO 梯度爆炸！' },
+        { tag: 'EAPI · 生产误带测试码', payload: 'CompletePayment · 携带 test_event_code="TEST8899" · 来源生产环境后端', ans: 'block', why: '必须分流进 Test Events 秒级旁路，绝不写入生产归因、计费与模型训练流！' },
+        { tag: 'Pixel · 未知外部域名', payload: 'CompletePayment · domain="competitor-poison.xyz"（不在 Traffic Permissions 白名单内）', ans: 'block', why: '疑似竞对扒走 Pixel ID 恶意灌假转化投毒，域名白名单直接拦截！' },
+        { tag: 'EAPI · 超期历史补单', payload: 'CompletePayment · event_time 距今已超过 8 天（超出 7 天有效回溯窗）', ans: 'block', why: '超出最大回溯窗口，无法有效归因且干扰在线延迟建模，拦截并打点 drop_reason！' },
+        { tag: 'Pixel · 浅层健康事件', payload: 'AddToCart · content_id="SKU_001" · _ttp="2f8a..." · 授权域名 shop.brand.com', ans: 'pass', why: '健康浅层加购信号！是精排 MTL 多任务学习的重要正样本助推器，直接放行！' },
+        { tag: 'Pixel · 医疗敏感 URL 参数', payload: 'ViewContent · Health 行业 · url 含明文 ?symptom=diabetes_type2&patient=1', ans: 'clean', why: '严守 Core Setup 合规红线！剥离敏感 URL 路径与查询参数后再做降级放行！' },
+        { tag: 'EAPI · 小写币种待折算', payload: 'InitiateCheckout · value=120.5 · currency="eur"（小写币种，需转大写并按汇率折 USD）', ans: 'clean', why: '在精炼厂第一关做币种规范化（EUR）+ 实时汇率折算 USD，清洗标准化后放行！' },
+        { tag: 'Webhook · Express Checkout', payload: 'CompletePayment · Apple Pay 一键结账服务端兜底 · ord_5543 · 邮箱/手机/金额齐全', ans: 'pass', why: '高质量服务端兜底事件，完美补齐 Express Checkout 跳页丢单，直接放行！' }
+      ];
+
+      const gTimeEl = document.getElementById('gameTime');
+      const gScoreEl = document.getElementById('gameScore');
+      const gComboEl = document.getElementById('gameCombo');
+      const gBestEl = document.getElementById('gameBest');
+      const gPacketEl = document.getElementById('gamePacket');
+      const gStartBtn = document.getElementById('gameStartBtn');
+      const gFeedbackEl = document.getElementById('gameFeedback');
+      const gActionBtns = Array.from(document.querySelectorAll('#gameActions .game-btn'));
+
+      let gRunning = false, gTimer = null, gLeft = 30, gScore = 0, gCombo = 0, gCur = null, gLastIdx = -1;
+      function syncGameBest() {
+        if (window.AdTechFun) {
+          const st = window.AdTechFun.refreshProfile();
+          gBestEl.textContent = st.profile.gameBest || 0;
+        }
+      }
+      syncGameBest();
+
+      function nextPacket() {
+        let idx = Math.floor(Math.random() * gameCards.length);
+        if (idx === gLastIdx) idx = (idx + 1) % gameCards.length;
+        gLastIdx = idx;
+        gCur = gameCards[idx];
+        gPacketEl.classList.remove('shake', 'flash-ok');
+        gPacketEl.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">' +
+            '<span class="badge b-blue" style="margin:0;">📦 流入事件包：' + gCur.tag + '</span>' +
+            '<span style="font-size:0.76rem;color:var(--text-muted);font-weight:700;">请按 [1]放行 / [2]去重 / [3]清洗 / [4]拦截</span>' +
+          '</div>' +
+          '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.86rem;line-height:1.6;color:var(--text);">' + gCur.payload + '</div>';
+      }
+
+      function setActionsEnabled(en) {
+        gActionBtns.forEach(function (b) { b.disabled = !en; });
+      }
+
+      function finishGame() {
+        gRunning = false;
+        clearInterval(gTimer);
+        gTimeEl.classList.remove('urgent');
+        setActionsEnabled(false);
+        let bestInfo = { best: gScore, improved: false };
+        if (window.AdTechFun) {
+          bestInfo = window.AdTechFun.recordGameScore(gScore);
+          gBestEl.textContent = bestInfo.best;
+          if (gScore >= 100) {
+            window.AdTechFun.playSound('levelup');
+            window.AdTechFun.celebrate(window.innerWidth / 2, window.innerHeight * 0.4, 90);
+            window.AdTechFun.addBonusXp(60, '精炼厂分拣大作战破百通关！');
+          } else {
+            window.AdTechFun.playSound('success');
+          }
+        }
+        const grade = gScore >= 140 ? '🏆 精炼厂 S+ 架构师' : (gScore >= 100 ? '🔥 资深值班长（已达标！）' : '📘 见习分拣员（再来一局冲 100 分！）');
+        gPacketEl.innerHTML =
+          '<div style="text-align:center;">' +
+            '<div style="font-size:1.5rem;font-weight:900;color:var(--emerald);margin-bottom:4px;">本局得分：' + gScore + ' 分' + (bestInfo.improved ? ' 🎉 新纪录！' : '') + '</div>' +
+            '<div style="font-weight:800;margin-bottom:12px;">' + grade + '</div>' +
+            '<button type="button" class="btn-pill" id="gameReplayBtn" style="background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none;padding:8px 20px;font-weight:800;">🔄 再来一局</button>' +
+          '</div>';
+        const replay = gPacketEl.querySelector('#gameReplayBtn');
+        if (replay) replay.addEventListener('click', startGame);
+      }
+
+      function startGame() {
+        gRunning = true;
+        gLeft = 30;
+        gScore = 0;
+        gCombo = 0;
+        gTimeEl.textContent = '30s';
+        gTimeEl.classList.remove('urgent');
+        gScoreEl.textContent = '0';
+        gComboEl.textContent = 'x1';
+        gFeedbackEl.innerHTML = '⚡ 精炼厂已全速运转！迅速判断每条信号该放行、去重、清洗还是拦截！';
+        setActionsEnabled(true);
+        nextPacket();
+        if (window.AdTechFun) window.AdTechFun.playSound('success');
+        clearInterval(gTimer);
+        gTimer = setInterval(function () {
+          gLeft--;
+          gTimeEl.textContent = gLeft + 's';
+          if (gLeft <= 5 && gLeft > 0) {
+            gTimeEl.classList.add('urgent');
+            if (window.AdTechFun) window.AdTechFun.playSound('tick');
+          }
+          if (gLeft <= 0) finishGame();
+        }, 1000);
+      }
+
+      function handleGamePick(act) {
+        if (!gRunning || !gCur) return;
+        const ok = act === gCur.ans;
+        if (ok) {
+          gCombo++;
+          const mult = gCombo >= 5 ? 3 : (gCombo >= 3 ? 2 : 1);
+          const pts = 10 * mult;
+          gScore += pts;
+          gScoreEl.textContent = String(gScore);
+          gComboEl.textContent = 'x' + mult + (gCombo >= 5 ? ' 🔥' : '');
+          gPacketEl.classList.add('flash-ok');
+          gFeedbackEl.innerHTML = '<strong style="color:var(--emerald);">✅ 分拣漂亮 (+' + pts + ' 分)！</strong>' + gCur.why;
+          if (window.AdTechFun) window.AdTechFun.playSound('pop');
+          setTimeout(nextPacket, 150);
+        } else {
+          gCombo = 0;
+          gScore = Math.max(0, gScore - 5);
+          gScoreEl.textContent = String(gScore);
+          gComboEl.textContent = 'x1';
+          gPacketEl.classList.add('shake');
+          gFeedbackEl.innerHTML = '<strong style="color:var(--rose);">❌ 分拣失误 (-5 分)：</strong>' + gCur.why;
+          if (window.AdTechFun) window.AdTechFun.playSound('error');
+          setTimeout(nextPacket, 360);
+        }
+      }
+
+      gStartBtn.addEventListener('click', startGame);
+      gActionBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { handleGamePick(btn.getAttribute('data-act')); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (!gRunning) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (window.AdTechFun && window.AdTechFun.hasOpenModal && window.AdTechFun.hasOpenModal()) return;
+        if (e.key === '1') handleGamePick('pass');
+        else if (e.key === '2') handleGamePick('dedup');
+        else if (e.key === '3') handleGamePick('clean');
+        else if (e.key === '4') handleGamePick('block');
+      });
+
+      // 7. Inline On-call Fortune Slot Drawer
+      const inlineDrawBtn = document.getElementById('inlineDrawBtn');
+      const inlineCopyBtn = document.getElementById('inlineCopyBtn');
+      const inlineGrade = document.getElementById('inlineFortuneGrade');
+      const inlineTitle = document.getElementById('inlineFortuneTitle');
+      const inlineYi = document.getElementById('inlineFortuneYi');
+      const inlineJi = document.getElementById('inlineFortuneJi');
+      const inlineTip = document.getElementById('inlineFortuneTip');
+      let lastFortuneIdx = -1;
+      let curFortuneObj = null;
+
+      inlineDrawBtn.addEventListener('click', function () {
+        const pool = (window.AdTechFun && window.AdTechFun.FORTUNES) ? window.AdTechFun.FORTUNES : [];
+        if (!pool.length) return;
+        inlineDrawBtn.disabled = true;
+        inlineCopyBtn.textContent = '📋 复制签文发群里';
+        let ticks = 0;
+        const roll = setInterval(function () {
+          const tmp = pool[Math.floor(Math.random() * pool.length)];
+          inlineGrade.textContent = '🎰 ' + tmp.grade;
+          inlineTitle.textContent = tmp.title;
+          if (window.AdTechFun) window.AdTechFun.playSound('tick');
+          ticks++;
+          if (ticks >= 7) {
+            clearInterval(roll);
+            let idx = Math.floor(Math.random() * pool.length);
+            if (idx === lastFortuneIdx) idx = (idx + 1) % pool.length;
+            lastFortuneIdx = idx;
+            curFortuneObj = pool[idx];
+            inlineGrade.textContent = curFortuneObj.grade;
+            inlineTitle.textContent = curFortuneObj.title;
+            inlineYi.textContent = curFortuneObj.yi;
+            inlineJi.textContent = curFortuneObj.ji;
+            inlineTip.textContent = '💡 ' + curFortuneObj.tip;
+            inlineDrawBtn.disabled = false;
+            if (window.AdTechFun) {
+              window.AdTechFun.playSound('success');
+              window.AdTechFun.unlockBadge('signal_lucky');
+              const r = inlineDrawBtn.getBoundingClientRect();
+              window.AdTechFun.celebrate(r.left + r.width / 2, r.top, 36);
+            }
+          }
+        }, 70);
+      });
+
+      inlineCopyBtn.addEventListener('click', function () {
+        const txt = curFortuneObj
+          ? ('【' + curFortuneObj.grade + '】' + curFortuneObj.title + '｜宜：' + curFortuneObj.yi + '｜忌：' + curFortuneObj.ji + '｜' + curFortuneObj.tip)
+          : (inlineTitle.textContent + '｜宜：' + inlineYi.textContent + '｜忌：' + inlineJi.textContent);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(function () {});
+        }
+        inlineCopyBtn.textContent = '✅ 已复制！快去群里分享';
+        if (window.AdTechFun) window.AdTechFun.playSound('pop');
+      });
+    })();
+  </script>
+</body>
+</html>

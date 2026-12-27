@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 10：非常规玩家与对抗图谱总专题 | Signal 体系</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --bg-elevated: #ffffff; --bg-subtle: #eef2f9;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --primary: #be123c; --primary-soft: #fff1f2; --primary-border: #fecdd3;
+      --blue: #2563eb; --blue-soft: #eff6ff;
+      --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb;
+      --violet: #7c3aed; --violet-soft: #f5f3ff;
+      --emerald: #059669; --emerald-soft: #ecfdf5;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px; --radius-sm: 10px;
+      --svg-bg: #ffffff; --svg-box: #f8fafc; --svg-stroke: #cbd5e1; --svg-text: #0f172a; --svg-sub: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #090e1a; --bg-elevated: #111827; --bg-subtle: #1e293b;
+      --text: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --border: #1f2937; --border-strong: #334155;
+      --primary: #fb7185; --primary-soft: rgba(244, 63, 94, 0.15); --primary-border: rgba(251, 113, 133, 0.35);
+      --blue: #60a5fa; --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf; --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24; --amber-soft: rgba(245, 158, 11, 0.14);
+      --violet: #a78bfa; --violet-soft: rgba(139, 92, 246, 0.15);
+      --emerald: #34d399; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a; --svg-box: #1e293b; --svg-stroke: #334155; --svg-text: #f1f5f9; --svg-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; transition: background 0.25s ease, color 0.25s ease; }
+    .progress-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0%; background: linear-gradient(90deg, #be123c, #7c3aed, #d97706); z-index: 1000; transition: width 0.08s linear; }
+    .topbar { position: sticky; top: 0; z-index: 900; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge { background: linear-gradient(135deg, #be123c, #7c3aed); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text); padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sidebar { position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm); max-height: calc(100vh - 96px); overflow-y: auto; }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-link.active { background: var(--primary-soft); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { background: linear-gradient(135deg, #4c0519 0%, #9f1239 50%, #581c87 100%); color: #f8fafc; border-radius: 20px; padding: 36px 38px; box-shadow: var(--shadow-md); }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0; }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--blue); padding: 2px 6px; border-radius: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-rose { background: var(--primary-soft); color: var(--primary); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); padding: 7px 13px; border-radius: 999px; font-size: 0.83rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .rule-out { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .rule-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 0.86rem; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 720px; }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; max-height: none; } .rule-out { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .hero { padding: 24px 20px; } section.card { padding: 20px 18px; } .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge">模块 10 / 11 · 阶段四专题</span><span>非常规玩家与对抗图谱总专题</span></div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./09-full-ads-lifecycle.html">← 模块 9</a>
+        <a class="btn-pill" href="./11-unsolved-problems-and-troubleshooting.html">模块 11 →</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link active" href="#sec-map">0. 攻防全景映射图（SVG）</a></li>
+        <li><a class="toc-link" href="#sec-decoder">1. 互动：“奇怪后端代码”反查器</a></li>
+        <li><a class="toc-link" href="#sec-table">2. 8 大非标与对抗玩家总表</a></li>
+        <li><a class="toc-link" href="#sec-walls">3. 后端研发必守的四道城墙</a></li>
+        <li><a class="toc-link" href="#sec-fp">4. 风控走钢丝：防误杀大客户</a></li>
+        <li><a class="toc-link" href="#sec-checklist">5. 风控与对抗自查清单（4 问）</a></li>
+      </ul>
+      <div class="toc-meta"><div>🛡️ 阶段四：深度对抗专题</div><div>🎯 解释每条“奇怪校验”的由来</div><div>⚡ 攻防全景 SVG · 规则反查器</div></div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段四专题 · 模块 10</div>
+        <h1>模块 10：非常规玩家与对抗图谱总专题</h1>
+        <p class="hero-lead">
+          “为什么代码里写满了一堆看起来很奇怪的校验、黑名单、跨 BC 限制和合规硬锁？”——本篇集中复盘海外效果广告最真实的 <strong>8 类非标与灰黑产玩家（套利、联盟、COD、万能母 Pixel、Cloaking、Pixel 投毒、假金额注入、敏感行业偷渡）</strong>，把每条奇怪代码背后的攻防战争彻底摊开！
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">Search Arbitrage &amp; Affiliate</span>
+          <span class="hero-tag">Pixel Farming (万能母 Pixel)</span>
+          <span class="hero-tag">Pixel Poisoning &amp; Fake Value</span>
+          <span class="hero-tag">Cloaking &amp; Compliance Smuggling</span>
+        </div>
+      </section>
+
+      <!-- SECTION 0: SVG -->
+      <section class="card" id="sec-map">
+        <div class="section-header"><span class="section-num">0</span><h2>海外广告 Signal 攻防全景映射图</h2></div>
+        <div class="diagram-box">
+          <svg viewBox="0 0 950 285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="海外广告非标流量、灰黑产攻击与后端四道防线映射图">
+            <defs><marker id="afArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>
+            <!-- Left: Threats & Non-standard -->
+            <rect x="18" y="20" width="255" height="245" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6"/>
+            <text x="145" y="46" text-anchor="middle" font-size="12" font-weight="800" fill="#9f1239">外部非标与对抗流量 (8 类)</text>
+            <text x="34" y="72" font-size="10.2" fill="#be123c">• 搜索套利 / 联盟 S2S 非标漏斗</text>
+            <text x="34" y="94" font-size="10.2" fill="#be123c">• 东南亚/中东 COD 40% 高拒签</text>
+            <text x="34" y="116" font-size="10.2" fill="#be123c">• “万能母 Pixel”跨主体养号灰产</text>
+            <text x="34" y="138" font-size="10.2" fill="#be123c">• Cloaking 审白投黑 &amp; 跳转劫持</text>
+            <text x="34" y="160" font-size="10.2" fill="#be123c">• 竞对扒 Pixel ID 疯狂灌假转化</text>
+            <text x="34" y="182" font-size="10.2" fill="#be123c">• 假金额 value=999999 炸穿 VBO</text>
+            <text x="34" y="204" font-size="10.2" fill="#be123c">• 医疗/金融卸 Pixel 改走 EAPI 偷渡</text>
+            <text x="34" y="226" font-size="10.2" fill="#be123c">• 400 死循环重试风暴 / 历史炸库</text>
+
+            <!-- Center: 4 Defense Walls -->
+            <rect x="330" y="20" width="320" height="245" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="490" y="46" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e3a8a">后端四道核心城墙 (你的代码!)</text>
+            <rect x="348" y="60" width="284" height="40" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="490" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">① 网关墙：多级限流 429 / 域名白名单 / 多Token</text>
+
+            <rect x="348" y="109" width="284" height="40" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="490" y="133" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">② 精炼墙：极值截断 / 高基数上限 / BadHash</text>
+
+            <rect x="348" y="158" width="284" height="40" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="490" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">③ 图谱墙：BC 跨主体风控 / 违规母 Pixel 连坐</text>
+
+            <rect x="348" y="207" width="284" height="40" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="490" y="231" text-anchor="middle" font-size="10.5" font-weight="700" fill="#be123c">④ 合规墙：Pixel+EAPI 统一降级 · 五端联动</text>
+
+            <!-- Right: Protected Assets -->
+            <rect x="705" y="20" width="225" height="245" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="817" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">守住的三大核心资产</text>
+            <rect x="724" y="68" width="187" height="52" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="817" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">1. 正规广告主 ROAS</text>
+            <text x="817" y="107" text-anchor="middle" font-size="9.8" fill="#047857">免受投毒与模型带偏</text>
+
+            <rect x="724" y="132" width="187" height="52" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="817" y="154" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">2. 平台大盘模型纯净度</text>
+            <text x="817" y="171" text-anchor="middle" font-size="9.8" fill="#047857">防止梯度爆炸与集群雪崩</text>
+
+            <rect x="724" y="196" width="187" height="52" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="817" y="218" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">3. 平台法律免罚底线</text>
+            <text x="817" y="235" text-anchor="middle" font-size="9.8" fill="#047857">阻断 GDPR/HIPAA 天价罚单</text>
+
+            <line x1="273" y1="142" x2="326" y2="142" stroke="#e11d48" stroke-width="2" marker-end="url(#afArr)"/>
+            <line x1="650" y1="142" x2="701" y2="142" stroke="#059669" stroke-width="2" marker-end="url(#afArr)"/>
+          </svg>
+          <div class="diagram-caption">图 1：外部 8 类非标/对抗流量 → 后端四道防线 → 守住三大核心资产的攻防映射全景</div>
+        </div>
+      </section>
+
+      <!-- SECTION 1: INTERACTIVE RULE DECODER -->
+      <section class="card" id="sec-decoder">
+        <div class="section-header"><span class="section-num">1</span><h2>互动工具：后端“奇怪代码逻辑”真实动机反查器</h2></div>
+        <p>你在公司代码库里见过下面这些看似繁琐的限制吗？点一下，立刻看清它背后防的是哪场真实攻防战争：</p>
+        <div class="sim-box">
+          <div class="sim-controls" id="ruleTabs">
+            <button class="tab-btn active" data-r="r1" type="button">为什么限制单 Pixel 跨 BC 共享数？</button>
+            <button class="tab-btn" data-r="r2" type="button">为什么大额 value 截断而不直接丢弃？</button>
+            <button class="tab-btn" data-r="r3" type="button">为什么强推域名白名单 Allowlist？</button>
+            <button class="tab-btn" data-r="r4" type="button">为什么严卡单 Pixel 自定义事件种类上限？</button>
+            <button class="tab-btn" data-r="r5" type="button">为什么医疗站点连 EAPI 也要强剥 URL？</button>
+          </div>
+          <div class="rule-out" id="ruleOut"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: TABLE -->
+      <section class="card" id="sec-table">
+        <div class="section-header"><span class="section-num">2</span><h2>8 大非常规玩家与对抗行为完整图谱</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>玩家 / 攻击类型</th><th>真实商业/作弊玩法</th><th>后端日志指纹</th><th>标准后端防线</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. 搜索/内容套利</strong></td><td>低买点击 → 高价 Search Feed 赚 CPC 差价</td><td>无 <code>PageView</code>、高频纯 S2S 小数估值、多随机子域</td><td>兼容合法非标漏斗 + 引导微批合并防 429</td></tr>
+              <tr><td><strong>2. 联盟营销 (Affiliate)</strong></td><td>推第三方 Offer，Voluum/RedTrack 接力回传</td><td>多跳转域名、易与 sGTM 冲突双发</td><td>提示 Single Source of Truth + 跳转域加白</td></tr>
+              <tr><td><strong>3. COD 货到付款</strong></td><td>货到付款 30%–50% 拒签污染算法</td><td>网页 <code>CompletePayment</code> 虚高、延迟 10 天真签收</td><td>支持 EAPI 延迟回传物流签收深层事件</td></tr>
+              <tr><td><strong>4. 万能母 Pixel 灰产</strong></td><td>多黑站合养 1 个母 Pixel，跨 BC 共享秒过冷启动</td><td>单 Pixel 绑海量短命域名、频繁跨主体授权</td><td><strong>跨主体 BC 共享风控 + 违规 Pixel 连坐熔断</strong></td></tr>
+              <tr><td><strong>5. Cloaking 斗篷</strong></td><td>审核看白页、真实用户 302 跳仿牌/黑页</td><td>上报域名与审核落地页割裂、Referrer 异常</td><td>落地页一致性巡检 + 端侧异常指纹上送风控</td></tr>
+              <tr><td><strong>6. 竞对 Pixel 投毒</strong></td><td>扒走公开 Pixel ID 狂灌假支付毁竞对模型</td><td>Top Domains 冒陌生垃圾域、EMQ 断崖下跌</td><td><strong>Traffic Permissions 域名白名单</strong> + 告警</td></tr>
+              <tr><td><strong>7. 假转化 / 假金额注入</strong></td><td>刷转化套返点，或传 <code>value=9999999</code> 炸 VBO</td><td>ROAS 飙升千倍、常量 <code>event_id</code>、异常频次</td><td><strong>Winsorization 极值截断</strong> + 反作弊拦截</td></tr>
+              <tr><td><strong>8. 医疗/金融合规偷渡</strong></td><td>卸 Pixel 企图全走 EAPI 绕过敏感数据限制</td><td>URL/参数夹带病症处方词或敏感金融 PII</td><td><strong>Pixel+EAPI 统一策略引擎 + 五端级联降级</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: 4 WALLS -->
+      <section class="card" id="sec-walls">
+        <div class="section-header"><span class="section-num">3</span><h2>给后端 RD 的总结：守住四道城墙，心里就永远有底</h2></div>
+        <div class="grid-2">
+          <div class="mini-card"><span class="mini-card-badge badge-blue">城墙 1 · 接入网关层</span><h4>限流 + 白名单 + 多 Token 轮换</h4><p>把 400 重试风暴、历史回填炸库、Token 泄露盗刷和竞对扒码投毒全部拦在进 MQ 之前。</p></div>
+          <div class="mini-card"><span class="mini-card-badge badge-violet">城墙 2 · 后处理精炼层</span><h4>极值截断 + 高基数保护 + Bad Hash</h4><p>防假金额炸穿 VBO、防随机事件名打爆 OLAP、防空串哈希虚高 EMQ、防固定 ID 误杀全站。</p></div>
+          <div class="mini-card"><span class="mini-card-badge badge-amber">城墙 3 · 资产权限图谱层</span><h4>BC 严隔离 + 母 Pixel 联防</h4><p>严防越权读取数据，限制异常跨主体资产共享链条，解绑前强校验下游在投 Campaign。</p></div>
+          <div class="mini-card"><span class="mini-card-badge badge-rose">城墙 4 · 五端合规级联层</span><h4>Pixel 与 EAPI 绝不留策略裂缝</h4><p>敏感行业限制与 LDU 必须一致穿透 EM UI、网关、后处理、受众圈选与算法训练集。</p></div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: FALSE POSITIVE -->
+      <section class="card" id="sec-fp">
+        <div class="section-header"><span class="section-num">4</span><h2>Review 补充：风控最痛的走钢丝——“绝不能误杀正规大客户 (False Positive)”</h2></div>
+        <p>风控永远不是“越严越好”：<strong>误杀一名黑五爆单的千万级正规大品牌，商业损失与客诉代价远超放过十个小灰产！</strong></p>
+        <div class="grid-2">
+          <div class="mini-card"><span class="mini-card-badge badge-amber">误杀惨案 1 · 黑五爆单被限流</span><h4>大促 20x 突刺 ≠ 恶意刷量</h4><p>正规时尚大牌黑五零点 QPS 暴涨 20 倍，或合法新增第三方结账子域——网关必须支持大客户弹性提额白名单与分阶段渐进降级，绝不一刀切封死。</p></div>
+          <div class="mini-card"><span class="mini-card-badge badge-rose">误杀惨案 2 · 健身/母婴被误判医疗</span><h4>自动分类器的精确率红线</h4><p>卖维他命/护肤品的普通品牌因关键词被自动归类为 Health &amp; Wellness 锁死 <code>Purchase</code>——必须建设<strong>“先打标告警 → 留申诉窗口 → 再执行硬降级”</strong>的分层处置与快速解封通道！</p></div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header"><span class="section-num">5</span><h2>风控与对抗自查清单（4 问 · 自动保存）</h2></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+          <p style="margin:0;">对照公司真实风控与校验代码，确认每一道防线的精确位置：</p>
+          <span id="checkProgress" style="font-size:0.84rem;font-weight:700;color:var(--emerald);background:var(--emerald-soft);padding:4px 12px;border-radius:999px;">已完成 0 / 4</span>
+        </div>
+        <div id="checklist" style="display:flex;flex-direction:column;gap:10px;">
+          <label class="check-item" data-id="m10_1" style="display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:10px;border:1px solid var(--border);background:var(--bg);cursor:pointer;"><input type="checkbox" style="width:18px;height:18px;margin-top:3px;accent-color:var(--emerald);"/><div><strong>1. 查清异常 QPS / 极端金额 / 常量 ID 的处置策略（截断 vs 阻断）</strong><span style="display:block;font-size:0.84rem;color:var(--text-secondary);">确认各自触发告警还是直接硬拦截。</span></div></label>
+          <label class="check-item" data-id="m10_2" style="display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:10px;border:1px solid var(--border);background:var(--bg);cursor:pointer;"><input type="checkbox" style="width:18px;height:18px;margin-top:3px;accent-color:var(--emerald);"/><div><strong>2. 摸清跨主体 BC 共享 Pixel 的上限与违规连坐规则</strong><span style="display:block;font-size:0.84rem;color:var(--text-secondary);">理解平台如何打击“万能母 Pixel”灰产。</span></div></label>
+          <label class="check-item" data-id="m10_3" style="display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:10px;border:1px solid var(--border);background:var(--bg);cursor:pointer;"><input type="checkbox" style="width:18px;height:18px;margin-top:3px;accent-color:var(--emerald);"/><div><strong>3. 了解敏感行业自动误判后的申诉复核与白名单解封机制</strong><span style="display:block;font-size:0.84rem;color:var(--text-secondary);">避免误杀大品牌后无快速止血手段。</span></div></label>
+          <label class="check-item" data-id="m10_4" style="display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:10px;border:1px solid var(--border);background:var(--bg);cursor:pointer;"><input type="checkbox" style="width:18px;height:18px;margin-top:3px;accent-color:var(--emerald);"/><div><strong>4. 核查监控告警是否区分了合法套利/CRM 客户与异常投毒</strong><span style="display:block;font-size:0.84rem;color:var(--text-secondary);">降低 On-call 误报警噪音。</span></div></label>
+        </div>
+      </section>
+
+      <footer>海外效果广告 Signal 全链路学习系列 · 模块 10：非常规玩家与对抗图谱总专题 · 下一站终极收官：模块 11 行业未解难题 &amp; 全链路排障总手册</footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const progressBar = document.getElementById('progressBar');
+      function updateProgress() {
+        const s = window.scrollY || document.documentElement.scrollTop;
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = (h > 0 ? Math.min(100, (s / h) * 100) : 0) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true }); updateProgress();
+
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncThemeBtn() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next); localStorage.setItem('em_notes_theme', next); syncThemeBtn();
+      });
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks.map(function (l) { return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) }; }).filter(function (x) { return x.el; });
+      function updateToc() {
+        const y = window.scrollY + 120; let cur = sections[0];
+        for (let i = 0; i < sections.length; i++) { if (sections[i].el.offsetTop <= y) cur = sections[i]; }
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (cur) cur.link.classList.add('active');
+      }
+      window.addEventListener('scroll', updateToc, { passive: true }); updateToc();
+
+      const rules = {
+        r1: {
+          enemy: '🎯 狙击对象：“万能母 Pixel”养号倒卖灰产 (Pixel Farming)',
+          detail: '灰产把多个违规黑五类网站的转化集中喂进一个母 Pixel，再通过 BC 共享给几十上百个新开广告户快速过冷启动，封一个户就换下一个户继续继承模型资产！限制跨主体共享与连坐封禁，直接掐断灰产供应链。'
+        },
+        r2: {
+          enemy: '🎯 狙击对象：测试单大额误发 / 币种写错 / 黑产假金额注入',
+          detail: '如果直接丢弃整条事件，会误伤真实高价值鲸鱼客户（损失宝贵转化量信号）；采用 Winsorization（封顶截断）既保住了转化次数（Label=1），又彻底杜绝单笔 $999,999 炸穿 VBO 神经网络梯度！'
+        },
+        r3: {
+          enemy: '🎯 狙击对象：竞对 Pixel 投毒 (Spoofing / Poisoning) 与整站镜像扒皮',
+          detail: '前端网页源码里的 Pixel ID 完全公开，任何人都能抄走你的 ID 从垃圾站狂发假支付毁掉你的算法模型。域名白名单（Allowlist）是唯一能一劳永逸防投毒的主动盾牌（黑名单只是打地鼠）。'
+        },
+        r4: {
+          enemy: '🎯 狙击对象：高基数维度爆炸 (High Cardinality Attack / Client Bug)',
+          detail: '一旦有广告主写 Bug 把订单号或随机 UUID 拼进了 event_name（产生 100 万种不同事件名），下游 OLAP 看板、规则缓存和元数据表会被瞬间撑爆 OOM！硬上限截断是基础设施保命线。'
+        },
+        r5: {
+          enemy: '🎯 狙击对象：医疗健康 / 金融敏感行业企图卸 Pixel 走 EAPI 偷渡',
+          detail: 'GDPR/HIPAA 对平台非法采集病症与敏感金融 PII 的罚单高达千万级美元。如果只封前端 Pixel 不封 EAPI，合规漏洞一捅就穿，因此双端必须共用同一套自动剥离与降级引擎！'
+        }
+      };
+
+      const rBtns = Array.from(document.querySelectorAll('#ruleTabs .tab-btn'));
+      const rOut = document.getElementById('ruleOut');
+      function renderRule(k) {
+        const d = rules[k]; if (!d) return;
+        rOut.innerHTML =
+          '<div class="rule-cell"><strong style="color:var(--primary);display:block;margin-bottom:6px;">' + d.enemy + '</strong>正常业务视角看着像“过度限制”，放在全球商业化攻防里全是血泪换来的保命逻辑。</div>' +
+          '<div class="rule-cell"><strong style="color:var(--text);display:block;margin-bottom:6px;">🔍 背后的真实攻防真相</strong>' + d.detail + '</div>';
+      }
+      rBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          rBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          renderRule(b.getAttribute('data-r'));
+        });
+      });
+      renderRule('r1');
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod10_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id'); const inp = item.querySelector('input'); const c = Boolean(savedState[id]);
+          inp.checked = c; item.style.background = c ? 'var(--emerald-soft)' : 'var(--bg)'; if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id'); const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {} syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+  <script src="./adtech-fun.js"></script>
+</body>
+</html>

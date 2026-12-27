@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 3：Signal 回传后的“后处理”核心引擎 | 海外效果广告 Signal 体系</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #eef2f9;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #7c3aed;
+      --primary-soft: #f5f3ff;
+      --primary-border: #ddd6fe;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --svg-bg: #ffffff;
+      --svg-box: #f8fafc;
+      --svg-stroke: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-sub: #475569;
+    }
+
+    [data-theme="dark"] {
+      --bg: #090e1a;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --primary: #a78bfa;
+      --primary-soft: rgba(139, 92, 246, 0.16);
+      --primary-border: rgba(167, 139, 250, 0.36);
+      --blue: #60a5fa;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a;
+      --svg-box: #1e293b;
+      --svg-stroke: #334155;
+      --svg-text: #f1f5f9;
+      --svg-sub: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, #7c3aed, #2563eb, #0d9488);
+      z-index: 1000;
+      transition: width 0.08s linear;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0; z-index: 900;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge {
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      color: #fff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+
+    .layout {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 76px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      box-shadow: var(--shadow-sm);
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+    }
+
+    .toc-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 0 0 10px 10px;
+    }
+
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link {
+      display: block;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border-left: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-left-color: var(--primary);
+      font-weight: 600;
+    }
+    .toc-sub { padding-left: 20px; font-size: 0.81rem; }
+
+    .toc-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding-left: 10px;
+      line-height: 1.7;
+    }
+
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+
+    .hero {
+      background: linear-gradient(135deg, #311068 0%, #5b21b6 48%, #1d4ed8 100%);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 36px 38px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 360px; height: 360px;
+      right: -80px; top: -120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(167, 139, 250, 0.3) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      margin-bottom: 14px;
+    }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241, 245, 249, 0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag {
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.81rem;
+      color: #e2e8f0;
+    }
+
+    section.card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      box-shadow: var(--shadow-sm);
+      scroll-margin-top: 80px;
+    }
+
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.92rem;
+      flex-shrink: 0;
+    }
+
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    h3 { margin: 24px 0 10px; font-size: 1.08rem; color: var(--text); scroll-margin-top: 84px; }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--bg-subtle);
+      color: var(--primary);
+      padding: 2px 6px;
+      border-radius: 6px;
+      word-break: break-word;
+    }
+
+    pre.code-block {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 15px 17px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.81rem;
+      line-height: 1.58;
+      overflow-x: auto;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin: 16px 0;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+    }
+    .callout.blue { border-left-color: var(--blue); background: var(--blue-soft); }
+    .callout.teal { border-left-color: var(--teal); background: var(--teal-soft); }
+    .callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.rose { border-left-color: var(--rose); background: var(--rose-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout-title { font-weight: 700; font-size: 0.93rem; color: var(--text); margin-bottom: 6px; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    .mini-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .mini-card:hover { border-color: var(--primary-border); transform: translateY(-2px); }
+
+    .mini-card-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .badge-violet { background: var(--primary-soft); color: var(--primary); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+
+    .diagram-box {
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      margin: 18px 0;
+      overflow-x: auto;
+    }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    .sim-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      margin: 16px 0;
+    }
+
+    .sim-controls, .story-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* Dedup Timeline Simulator */
+    .timeline-track {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .win-seg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      text-align: center;
+      font-size: 0.82rem;
+      transition: all 0.2s ease;
+    }
+    .win-seg strong { display: block; font-size: 0.88rem; margin-bottom: 2px; }
+    .win-seg.lit-emerald { border-color: var(--emerald); background: var(--emerald-soft); }
+    .win-seg.lit-amber { border-color: var(--amber); background: var(--amber-soft); }
+    .win-seg.lit-rose { border-color: var(--rose); background: var(--rose-soft); }
+
+    .dedup-out {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .dedup-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 17px;
+      font-size: 0.86rem;
+    }
+
+    /* Pipeline Stepper */
+    .stepper-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .step-stage-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .diff-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .diff-item {
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      border-left: 3px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--text-secondary);
+    }
+    .diff-item.ok { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .diff-item.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .diff-item.drop { border-left-color: var(--rose); background: var(--rose-soft); }
+
+    /* Story panels */
+    .story-panel {
+      display: none;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px 22px;
+      animation: fadeIn 0.2s ease;
+    }
+    .story-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .story-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border-strong);
+    }
+    .story-title { font-size: 1.06rem; font-weight: 700; margin: 0; color: var(--text); }
+    .story-quote {
+      background: var(--bg-elevated);
+      border-left: 3px solid var(--amber);
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-style: italic;
+      color: var(--text);
+      margin: 10px 0 15px;
+      font-size: 0.91rem;
+    }
+    .story-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .story-cell {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+    .story-cell-title { font-size: 0.79rem; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 6px; color: var(--primary); }
+    .story-cell p { margin: 0; font-size: 0.86rem; color: var(--text-secondary); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 680px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: color-mix(in srgb, var(--primary-soft) 45%, transparent); }
+
+    /* Triage */
+    .triage-panel {
+      display: none;
+      margin-top: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      animation: fadeIn 0.2s ease;
+    }
+    .triage-panel.active { display: block; }
+    .step-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+    .step-idx {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.77rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Checklist */
+    .checklist-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .check-progress {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .check-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .check-item:hover { border-color: var(--primary-border); }
+    .check-item.checked { background: var(--emerald-soft); border-color: color-mix(in srgb, var(--emerald) 45%, transparent); }
+    .check-item input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+    .check-item.checked .check-title { text-decoration: line-through; opacity: 0.76; }
+    .check-title { font-weight: 700; font-size: 0.92rem; color: var(--text); display: block; margin-bottom: 3px; }
+    .check-desc { font-size: 0.84rem; color: var(--text-secondary); display: block; }
+
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+
+    @media (max-width: 1060px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .dedup-out, .step-stage-grid, .timeline-track { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .hero { padding: 24px 20px; }
+      section.card { padding: 20px 18px; }
+      .grid-2, .grid-4, .story-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">模块 3 / 11 · 阶段一收官</span>
+        <span>Signal 回传后的“后处理”核心引擎</span>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./02-events-api.html">← 模块 2</a>
+        <a class="btn-pill" href="./04-pixel-and-signal-loss.html">模块 4 →</a>
+        <button class="btn-pill" id="expandStoriesBtn" type="button">展开全部 6 个故事</button>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link active" href="#sec-refinery">0. 信号精炼厂：6 步全景架构</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-stepper">↳ 互动：粗矿石变身 6 步演示</a></li>
+        <li><a class="toc-link" href="#sec-dedup">1. 去重与 5 分钟合并引擎</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-dedup-sim">↳ 互动：去重/合并时间轴模拟</a></li>
+        <li><a class="toc-link" href="#sec-identity">2. 身份匹配图谱与合规过滤</a></li>
+        <li><a class="toc-link" href="#sec-stories">3. 6 个后处理真实翻车与实战故事</a></li>
+        <li><a class="toc-link" href="#sec-fanout">4. 多路契约分发 &amp; 三巨头对标</a></li>
+        <li><a class="toc-link" href="#sec-distributed">5. 研发视角：分布式架构与 6 大坑</a></li>
+        <li><a class="toc-link" href="#sec-triage">6. 实战排障决策树（6 大故障）</a></li>
+        <li><a class="toc-link" href="#sec-checklist">7. 回公司对照自查清单（8 问）</a></li>
+      </ul>
+      <div class="toc-meta">
+        <div>🏁 阶段一核心自留地收官篇</div>
+        <div>🎯 打通 EM Web + EAPI + 后处理</div>
+        <div>⚡ 3 张高清 SVG · 2 个互动引擎</div>
+        <div>🔒 100% 公开资料 · 完全离线可用</div>
+      </div>
+    </aside>
+
+    <main>
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段一压轴篇 · 模块 3</div>
+        <h1>模块 3：Signal 回传后的“后处理”核心引擎</h1>
+        <p class="hero-lead">
+          把世界各处采集回来的“脏、散、重、弱、险”粗矿石，在毫秒级流式精炼厂里锻造成“准、净、唯一、高匹配、合规”的高标号广告燃料——彻底讲透<strong>清洗折算、5 分钟合并 + 48 小时去重、Identity Graph 跨设备匹配、合规反污染、Diagnostics 旁路打点与五大下游契约分发</strong>。
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">5min Merge + 48h Dedup</span>
+          <span class="hero-tag">Identity Graph (Deterministic / Probabilistic)</span>
+          <span class="hero-tag">FX Normalization &amp; Winsorization</span>
+          <span class="hero-tag">Multi-Sink Fan-out &amp; Drop Reasons</span>
+        </div>
+      </section>
+
+      <!-- SECTION 0: REFINERY OVERVIEW -->
+      <section class="card" id="sec-refinery">
+        <div class="section-header">
+          <span class="section-num">0</span>
+          <h2>信号精炼厂：一条事件在后处理经历的 6 大关卡</h2>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">⚗️ 生活化类比：毫秒级全自动“信号精炼厂”</div>
+          <p>
+            接入网关（Pixel &amp; EAPI）只负责极速把矿石运进厂门（异步入 MQ）；真正把混着泥沙（脏格式）、双倍重复（未去重）、没有身份证（缺匹配）、夹带假石头（竞对投毒）与放射性物质（敏感 PII）的粗矿石炼成高标号燃料的，就是 <strong>Signal 后处理引擎</strong>！
+          </p>
+        </div>
+
+        <div class="callout emerald">
+          <div class="callout-title">💡 串联模块 1、2、3 的终极顿悟</div>
+          <p>
+            你在 <strong>模块 1（Events Manager）</strong> 看到的去重率、EMQ 评分、Catalog 匹配率、Drop 告警，几乎全都不是前端或网关算的——而是<strong>后处理引擎在每一关给事件打上结构化状态标签（<code>dedup_merged</code> / <code>bad_hash</code> / <code>drop_reason</code>）后，旁路汇聚给 Diagnostics 算出来的！</strong>
+          </p>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 960 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Signal 后处理引擎 6 步精炼架构图">
+            <defs>
+              <marker id="rArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+              <marker id="rAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+              </marker>
+            </defs>
+
+            <!-- Input MQ -->
+            <rect x="16" y="42" width="118" height="120" rx="10" fill="var(--svg-box)" stroke="#3b82f6" stroke-width="1.6"/>
+            <text x="75" y="76" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">原始信号 MQ</text>
+            <text x="75" y="98" text-anchor="middle" font-size="10" fill="#2563eb">Pixel 上报流</text>
+            <text x="75" y="114" text-anchor="middle" font-size="10" fill="#0f766e">+ EAPI 接入流</text>
+            <text x="75" y="138" text-anchor="middle" font-size="9.5" fill="var(--svg-sub)">(统一内部 Struct)</text>
+
+            <!-- Stage 1 -->
+            <rect x="160" y="42" width="144" height="120" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="232" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Stage 1 · 清洗折算</text>
+            <text x="232" y="88" text-anchor="middle" font-size="10" fill="#2563eb">• URL 归一化去噪</text>
+            <text x="232" y="106" text-anchor="middle" font-size="10" fill="#2563eb">• Bad Hash 剔除</text>
+            <text x="232" y="124" text-anchor="middle" font-size="10" fill="#2563eb">• FX 多币种→USD</text>
+            <text x="232" y="142" text-anchor="middle" font-size="10" fill="#2563eb">• 极值金额截断</text>
+
+            <!-- Stage 2 -->
+            <rect x="330" y="42" width="144" height="120" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="402" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">Stage 2 · 去重合并</text>
+            <text x="402" y="88" text-anchor="middle" font-size="10" fill="#6d28d9">• 复合键 event_id</text>
+            <text x="402" y="106" text-anchor="middle" font-size="10" fill="#6d28d9">• 先到先保留</text>
+            <text x="402" y="124" text-anchor="middle" font-size="10" fill="#6d28d9">• 5min 互补合并</text>
+            <text x="402" y="142" text-anchor="middle" font-size="10" fill="#6d28d9">• 48h 严格去重</text>
+
+            <!-- Stage 3 -->
+            <rect x="500" y="42" width="146" height="120" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="573" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">Stage 3 · 匹配富化</text>
+            <text x="573" y="88" text-anchor="middle" font-size="10" fill="#0f766e">• Identity Graph</text>
+            <text x="573" y="106" text-anchor="middle" font-size="10" fill="#0f766e">• 确定性/概率匹配</text>
+            <text x="573" y="124" text-anchor="middle" font-size="10" fill="#0f766e">• Catalog SKU 关联</text>
+            <text x="573" y="142" text-anchor="middle" font-size="10" fill="#0f766e">• 自定义转化派生</text>
+
+            <!-- Stage 4 -->
+            <rect x="672" y="42" width="136" height="120" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5"/>
+            <text x="740" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">Stage 4 · 合规风控</text>
+            <text x="740" y="88" text-anchor="middle" font-size="10" fill="#be123c">• 域名白/黑名单</text>
+            <text x="740" y="106" text-anchor="middle" font-size="10" fill="#be123c">• LDU / Consent</text>
+            <text x="740" y="124" text-anchor="middle" font-size="10" fill="#be123c">• 敏感行业剥离</text>
+            <text x="740" y="142" text-anchor="middle" font-size="10" fill="#be123c">• 反作弊/投毒拦截</text>
+
+            <!-- Stage 5 Fan-out -->
+            <rect x="832" y="24" width="114" height="156" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="889" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">Stage 5 · 分发</text>
+            <text x="889" y="72" text-anchor="middle" font-size="10" fill="#047857">→ 归因引擎</text>
+            <text x="889" y="94" text-anchor="middle" font-size="10" fill="#047857">→ 算法/出价流</text>
+            <text x="889" y="116" text-anchor="middle" font-size="10" fill="#047857">→ 受众 &amp; 目录</text>
+            <text x="889" y="138" text-anchor="middle" font-size="10" fill="#047857">→ OLAP 报表</text>
+            <text x="889" y="162" text-anchor="middle" font-size="9.5" fill="#059669">(按契约差异投递)</text>
+
+            <!-- Horizontal arrows -->
+            <line x1="134" y1="102" x2="156" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rArr)"/>
+            <line x1="304" y1="102" x2="326" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rArr)"/>
+            <line x1="474" y1="102" x2="496" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rArr)"/>
+            <line x1="646" y1="102" x2="668" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rArr)"/>
+            <line x1="808" y1="102" x2="828" y2="102" stroke="#64748b" stroke-width="1.8" marker-end="url(#rArr)"/>
+
+            <!-- Diagnostics Tap Bar at bottom -->
+            <rect x="160" y="224" width="648" height="72" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="484" y="248" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">Stage 6（横向旁路）· Diagnostics &amp; EMQ 诊断指标打点总线</text>
+            <text x="484" y="269" text-anchor="middle" font-size="10.5" fill="#b45309">每一关产出结构化状态枚举：drop_reason / dedup_merged / bad_hash / match_level / catalog_matched</text>
+            <text x="484" y="286" text-anchor="middle" font-size="10" fill="#b45309">→ 实时喂给 Events Manager Diagnostics 卡片、EMQ 0–10 分、Top Domains 与内部 Drop 监控大盘</text>
+
+            <line x1="232" y1="162" x2="232" y2="220" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rAmber)"/>
+            <line x1="402" y1="162" x2="402" y2="220" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rAmber)"/>
+            <line x1="573" y1="162" x2="573" y2="220" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rAmber)"/>
+            <line x1="740" y1="162" x2="740" y2="220" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rAmber)"/>
+          </svg>
+          <div class="diagram-caption">图 1：Signal 后处理“信号精炼厂”全链路架构——每一关既是加工算子，也是向 Diagnostics 与监控吐出证据的打点节点</div>
+        </div>
+
+        <!-- Interactive Tool 2: 6-Stage Transformation Stepper -->
+        <h3 id="sec-stepper">互动演示：看一条“又脏又乱”的日本站原始上报，如何 6 步变身标准燃料！</h3>
+        <div class="sim-box">
+          <div class="stepper-bar">
+            <div class="sim-controls" id="stageTabs" style="margin-bottom:0;">
+              <button class="tab-btn active" data-stage="0" type="button">0. 原始粗矿石</button>
+              <button class="tab-btn" data-stage="1" type="button">1. 清洗与汇率折算</button>
+              <button class="tab-btn" data-stage="2" type="button">2. 去重与 5min 合并</button>
+              <button class="tab-btn" data-stage="3" type="button">3. 身份匹配与派生</button>
+              <button class="tab-btn" data-stage="4" type="button">4. 合规与风控过检</button>
+              <button class="tab-btn" data-stage="5" type="button">5. 五路契约分发</button>
+            </div>
+            <button class="btn-pill" id="nextStageBtn" type="button">下一步 →</button>
+          </div>
+          <div class="step-stage-grid">
+            <div>
+              <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:6px;" id="stageJsonTitle">当前阶段内部事件快照</div>
+              <pre class="code-block" id="stageJson"></pre>
+            </div>
+            <div class="diff-box" id="stageDiff"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 1: DEDUP & MERGE -->
+      <section class="card" id="sec-dedup">
+        <div class="section-header">
+          <span class="section-num">1</span>
+          <h2>去重与 5 分钟合并引擎：双端架构最精密的一关</h2>
+        </div>
+
+        <p>
+          基于 TikTok 与 Meta 公开文档，双端去重并不是简单的“服务器覆盖浏览器”，而是遵循 <strong>「先到先保留（First-In, First-Kept）+ 5 分钟合并富化 + 48 小时严格去重」</strong> 的两段式时间窗口设计：
+        </p>
+
+        <div class="grid-3">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">复合去重键</span>
+            <h4>3 个字段必须严丝合缝</h4>
+            <p><code>event_source_id</code>（Pixel ID）+ <code>event</code>（事件名，区分大小写）+ <code>event_id</code>（订单号/唯一 ID）。缺一不可，且 <strong>空串 <code>event_id</code> 不应触发按 ID 去重</strong>。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">0 ~ 5 分钟 · 合并窗</span>
+            <h4>补充合并互补参数</h4>
+            <p>浏览器 Pixel 通常先到（0.2s），若服务端 EAPI 在 <strong>5 分钟内</strong>到达，引擎把 EAPI 独有的哈希邮箱/手机与精确金额<strong>合并缝入首条事件</strong>，直接拉高 EMQ！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">5 分钟 ~ 48 小时 · 去重窗</span>
+            <h4>严格丢弃重复副本</h4>
+            <p>超过 5 分钟但在 48 小时内到达的同 Key 副本直接丢弃（<code>dedup_dropped</code>）；若拖到 <strong>48 小时之后</strong>才补发，则去重态已过期，会被当成全新转化导致翻倍！</p>
+          </div>
+        </div>
+
+        <!-- Interactive Tool 1: Dedup & Merge Timeline Simulator -->
+        <h3 id="sec-dedup-sim">互动模拟：双端去重 &amp; 5 分钟合并时间轴模拟器</h3>
+        <div class="sim-box">
+          <div class="sim-controls" id="dedupTabs">
+            <button class="tab-btn active" data-dd="sec2" type="button">⏱️ 差 2 秒（Pixel 先到 + EAPI 补 PII）</button>
+            <button class="tab-btn" data-dd="min3" type="button">⏱️ 差 3 分钟（EAPI 先到 + Pixel 补上下文）</button>
+            <button class="tab-btn" data-dd="min60" type="button">⚠️ 差 1 小时（Cron 批跑错过合并窗）</button>
+            <button class="tab-btn" data-dd="hr52" type="button">🚨 差 52 小时（超 48h 窗口翻倍）</button>
+            <button class="tab-btn" data-dd="const_id" type="button">💣 致命 Bug：全站硬编码同一 event_id</button>
+          </div>
+
+          <div class="timeline-track">
+            <div class="win-seg" id="win0"><strong>0 ～ 5 分钟</strong><span>合并富化窗口 (Merge)</span></div>
+            <div class="win-seg" id="win1"><strong>5 分钟 ～ 48 小时</strong><span>严格去重窗口 (Drop)</span></div>
+            <div class="win-seg" id="win2"><strong>&gt; 48 小时</strong><span>状态过期 (新事件)</span></div>
+          </div>
+
+          <div class="dedup-out">
+            <div class="dedup-card" id="dedupOutcome"></div>
+            <div class="dedup-card" id="dedupPayload"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: IDENTITY & COMPLIANCE -->
+      <section class="card" id="sec-identity">
+        <div class="section-header">
+          <span class="section-num">2</span>
+          <h2>身份匹配图谱（Identity Resolution）与合规反污染防线</h2>
+        </div>
+
+        <h3>2.1 确定性 vs 概率性：一张图谱如何把“手机点广告 + 电脑买单”连起来？</h3>
+        <div class="grid-3">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">第一梯队 · 确定性黄金标准</span>
+            <h4><code>ttclid</code> + 哈希 <code>em</code> / <code>ph</code></h4>
+            <p><code>ttclid</code> 直接锁定历史点击记录；归一化 SHA-256 邮箱/手机号在平台 <strong>Identity Graph</strong> 中精确命中登录账号，是实现<strong>跨设备归因（手机→电脑）</strong>的终极武器。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">第二梯队 · 会话与跨端缝合</span>
+            <h4><code>_ttp</code> Cookie + <code>external_id</code></h4>
+            <p>第一方 Cookie <code>_ttp</code>（Meta 为 <code>_fbp</code>）串联同浏览器多日会话；<code>external_id</code> 帮助把匿名浏览节点与登录后订单节点缝成同一个图谱簇（Cluster）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">第三梯队 · 概率性兜底</span>
+            <h4><code>IP + User-Agent</code></h4>
+            <p>在强键全缺时靠统计概率估算匹配；覆盖极广，但在运营商 NAT / 公司 Wi-Fi / 家庭路由器下容易多人撞车，单独存在时 EMQ 低且归因置信度弱。</p>
+          </div>
+        </div>
+
+        <h3>2.2 Stage 4 合规与反污染防线（为什么后端必须记录结构化 <code>drop_reason</code>）</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">反投毒 &amp; 异常极值治理</span>
+            <h4>域名白名单 + Winsorization 极值截断</h4>
+            <p>拦截不在 Allowlist 内的竞对扒码投毒流量；对测试单 <code>value=999999</code> 或黑产假金额注入，采用<strong>静态上限 + 动态 IQR/Z-Score 截断（Winsorize）</strong>——保留转化次数，但封顶喂给模型的金额防止 VBO 梯度爆炸。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">隐私合规与敏感剥离</span>
+            <h4>LDU / Consent 标记 + 医疗金融降级</h4>
+            <p>对带 <code>limited_data_use: true</code> 或拒签 Consent 的事件打上受限位，下游模型与受众严格剔除；命中医疗/金融限制的资产自动剥离敏感 URL 路径与自定义参数。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: 6 STORIES -->
+      <section class="card" id="sec-stories">
+        <div class="section-header">
+          <span class="section-num">3</span>
+          <h2>6 个发生在后处理引擎里的真实实战与翻车故事</h2>
+        </div>
+
+        <div class="story-pills" id="storyTabs">
+          <button class="tab-btn active" data-story="s1" type="button">① 5 分钟合并 vs 1 小时批跑</button>
+          <button class="tab-btn" data-story="s2" type="button">② 100 日元变 100 美元惨案</button>
+          <button class="tab-btn" data-story="s3" type="button">③ 手机点广告 → 电脑下单魔术</button>
+          <button class="tab-btn" data-story="s4" type="button">④ 周五补发超 48h 翻倍</button>
+          <button class="tab-btn" data-story="s5" type="button">⑤ 自定义转化动态裂变 VIP 单</button>
+          <button class="tab-btn" data-story="s6" type="button">⑥ 静默丢弃引发的扯皮大战</button>
+        </div>
+
+        <div class="story-panel active" data-story-panel="s1">
+          <div class="story-top"><h3 class="story-title">故事 1｜“5 分钟合并窗口”救了大卖 A，而“每小时 Cron 批跑”毁了大卖 B</h3><span class="mini-card-badge badge-emerald">合并窗口时效真相</span></div>
+          <div class="story-quote">“我们两家都接了 Pixel + EAPI 双发，凭什么 A 家的 EMQ 从 5.2 飙到了 8.6，我们家写了两周 EAPI 却一点涨幅都没有？”</div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">大卖 A（8 秒内实时发 EAPI）</div><p>Pixel 0.2s 先到（只有 <code>_ttp</code>），8 秒后 EAPI 到达带来 SHA-256 邮箱/手机，稳稳命中 <strong>5 分钟合并窗口</strong>，参数合并进主事件，EMQ 飙升！</p></div>
+            <div class="story-cell"><div class="story-cell-title">大卖 B（每小时整点 Cron 批跑）</div><p>1 小时后 EAPI 到达时早已错过 5 分钟合并窗口，直接被 48h 去重当成重复件丢弃——所有精心准备的 PII 全部白传！</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s2">
+          <div class="story-top"><h3 class="story-title">故事 2｜“15,000 日元被当成 15,000 美元”与“测试单 99 万炸穿 VBO”</h3><span class="mini-card-badge badge-rose">币种折算 &amp; 极值截断</span></div>
+          <div class="story-quote">“日本站上线第一天，Ads Manager 里 ROAS 飙到了 320 倍！算法彻底疯了，第二天狂烧 2 万美元预算全是垃圾流量！”</div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">翻车根因</div><p>前端把日本站 <code>currency</code> 错写死成 <code>USD</code>，一件 15,000 日元（约 $100）外套被当成 $15,000 豪单；外加测试单传了 $999,999。</p></div>
+            <div class="story-cell"><div class="story-cell-title">后处理防线</div><p>Stage 1 必须具备<strong>实时多币种汇率统一折算（FX → USD）</strong> + <strong>静态/动态 IQR 极值截断（Winsorization）</strong>，既保住转化计数又防止模型梯度爆炸。</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s3">
+          <div class="story-top"><h3 class="story-title">故事 3｜跨设备魔术：中午 iPhone 刷 TikTok，晚上 MacBook 搜官网买单</h3><span class="mini-card-badge badge-teal">Identity Graph 确定性匹配</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">浏览器端无解的断链</div><p>用户在 MacBook 上是直接搜品牌名进官网的，MacBook 浏览器里既没有中午手机上的 <code>ttclid</code>，也没有手机里的 <code>_ttp</code> Cookie。</p></div>
+            <div class="story-cell"><div class="story-cell-title">后处理如何救回归因</div><p>Stage 3 拿到 MacBook 下单 EAPI 里的 SHA-256 邮箱/手机号，在 <strong>Identity Graph</strong> 中确定性匹配到同一个 TikTok 账号，成功连回中午手机点击记录！</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s4">
+          <div class="story-top"><h3 class="story-title">故事 4｜“明明传了一致的 event_id，为什么周五对账单转化数翻倍了？”</h3><span class="mini-card-badge badge-amber">48h 去重窗口边界</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">踩坑操作</div><p>客户数据团队怕漏单，每周五晚跑一次离线补偿脚本，把周一到周三的全部订单重新调 EAPI 推一遍。</p></div>
+            <div class="story-cell"><div class="story-cell-title">为什么去重失效</div><p>周一浏览器 Pixel 早已上报过，周五补发距首次到达已<strong>超过 48 小时 TTL</strong>，去重状态表里记录已过期，引擎将其视为全新成交导致翻倍！</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s5">
+          <div class="story-top"><h3 class="story-title">故事 5｜零改代码，靠 Custom Conversions 在后处理动态裂变“高净值 VIP 单”</h3><span class="mini-card-badge badge-violet">动态规则引擎派生</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">业务难题</div><p>珠宝店既有 $20 耳钉也有 $800 钻戒，统一优化 <code>CompletePayment</code> 会让算法全去抓最容易成交的 $20 小单。</p></div>
+            <div class="story-cell"><div class="story-cell-title">后处理解法</div><p>运营在 EM 配一条自定义转化规则 <code>CompletePayment &amp; value &gt;= 200</code>。后处理 Stage 3 加载规则缓存，对每条命中订单动态裂变（Emit）出 <code>VIP_Order</code> 喂给高客单计划！</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s6">
+          <div class="story-top"><h3 class="story-title">故事 6｜“发了 10,000 单 EAPI 只剩 8,200 单，平台是不是偷吞转化？”</h3><span class="mini-card-badge badge-rose">Drop Reason 证据链</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">真相拆解</div><p>1,100 单被域名白名单拦截（新接第三方支付域没加白）、500 单因 <code>event_time</code> 超窗被拒、200 单是 48h 内重复重放。</p></div>
+            <div class="story-cell"><div class="story-cell-title">给研发的铁律</div><p><strong>严禁静默丢弃（Silent Drop）！</strong>后处理每一处过滤都必须打上明确 <code>drop_reason</code> 指标并透出给诊断与内部监控，10 分钟拿出铁证平息客诉。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: FAN-OUT & BENCHMARK -->
+      <section class="card" id="sec-fanout">
+        <div class="section-header">
+          <span class="section-num">4</span>
+          <h2>多路契约分发（1 份信号喂饱 5 大下游）&amp; 三巨头对标</h2>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 950 325" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="后处理 1 份标准事件分发至 5 大下游的契约矩阵图">
+            <defs>
+              <marker id="fArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+
+            <!-- Source Hub -->
+            <rect x="20" y="92" width="205" height="140" rx="14" fill="#5b21b6" stroke="#4c1d95" stroke-width="2"/>
+            <text x="122" y="128" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">标准化转化事件流</text>
+            <text x="122" y="150" text-anchor="middle" font-size="10.5" fill="#ede9fe">已清洗 · 已去重合并</text>
+            <text x="122" y="168" text-anchor="middle" font-size="10.5" fill="#ede9fe">已匹配 User ID &amp; SKU</text>
+            <text x="122" y="186" text-anchor="middle" font-size="10.5" fill="#ede9fe">已打 LDU / Drop 标记</text>
+            <text x="122" y="210" text-anchor="middle" font-size="10" fill="#ddd6fe">(Multi-Sink Fan-out)</text>
+
+            <!-- 5 Sinks -->
+            <!-- Sink 1 -->
+            <rect x="300" y="16" width="630" height="50" rx="9" fill="#eff6ff" stroke="#93c5fd"/>
+            <text x="320" y="38" font-size="11.5" font-weight="700" fill="#1e3a8a">① 归因引擎 (Attribution)</text>
+            <text x="515" y="38" font-size="10.5" fill="#2563eb">SLA: 秒~分钟 ｜ 强依赖: 唯一去重 + UserID/ttclid + event_time</text>
+            <text x="320" y="55" font-size="10" fill="#475569">LDU 行为: 允许受限/聚合归因（视法规） ｜ 最怕: 去重失效翻倍 或 图谱抖动腰斩</text>
+
+            <!-- Sink 2 -->
+            <rect x="300" y="78" width="630" height="50" rx="9" fill="#ecfdf5" stroke="#6ee7b7"/>
+            <text x="320" y="100" font-size="11.5" font-weight="700" fill="#065f46">② 算法与出价 (Ranking / VBO)</text>
+            <text x="515" y="100" font-size="10.5" fill="#059669">SLA: 极敏(秒~分钟) ｜ 强依赖: 标准事件 + 折算且截断后的 value</text>
+            <text x="320" y="117" font-size="10" fill="#475569">LDU 行为: 严禁用于个性化定向训练 ｜ 最怕: 断流、延迟突增、假金额极值炸梯度</text>
+
+            <!-- Sink 3 -->
+            <rect x="300" y="140" width="630" height="50" rx="9" fill="#f0fdfa" stroke="#5eead4"/>
+            <text x="320" y="162" font-size="11.5" font-weight="700" fill="#115e59">③ 受众与商品目录 (Audience/VSA)</text>
+            <text x="515" y="162" font-size="10.5" fill="#0f766e">SLA: 分钟~小时 ｜ 强依赖: 匹配 UserID + Catalog content_id</text>
+            <text x="320" y="179" font-size="10" fill="#475569">LDU 行为: 严禁加入自定义受众/再营销 ｜ 最怕: LDU 漏拦引发隐私合规事故</text>
+
+            <!-- Sink 4 -->
+            <rect x="300" y="202" width="630" height="50" rx="9" fill="#f5f3ff" stroke="#c4b5fd"/>
+            <text x="320" y="224" font-size="11.5" font-weight="700" fill="#5b21b6">④ 报表与数仓 (Overview / OLAP)</text>
+            <text x="515" y="224" font-size="10.5" fill="#7c3aed">SLA: 数十分钟~小时 ｜ 强依赖: 去重计数 + 规范域名 + 账户时区</text>
+            <text x="320" y="241" font-size="10" fill="#475569">LDU 行为: 保留脱敏聚合计数 ｜ 最怕: 高基数维度打爆表 或 回溯重放双倍叠加</text>
+
+            <!-- Sink 5 -->
+            <rect x="300" y="264" width="630" height="50" rx="9" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="320" y="286" font-size="11.5" font-weight="700" fill="#92400e">⑤ 健康诊断 (Diagnostics &amp; EMQ)</text>
+            <text x="515" y="286" font-size="10.5" fill="#b45309">SLA: 分钟~小时 ｜ 强依赖: 全过程位图(drop_reason / merge / bad_hash)</text>
+            <text x="320" y="303" font-size="10" fill="#475569">LDU 行为: 照常反馈配置健康度 ｜ 最怕: 静默丢弃没埋点导致广告主无感知</text>
+
+            <!-- Fan-out curves -->
+            <path d="M 225 130 C 265 130, 260 41, 296 41" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#fArr)"/>
+            <path d="M 225 145 C 265 145, 265 103, 296 103" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#fArr)"/>
+            <line x1="225" y1="165" x2="296" y2="165" stroke="#64748b" stroke-width="1.6" marker-end="url(#fArr)"/>
+            <path d="M 225 182 C 265 182, 265 227, 296 227" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#fArr)"/>
+            <path d="M 225 198 C 265 198, 260 289, 296 289" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#fArr)"/>
+          </svg>
+          <div class="diagram-caption">图 2：后处理多路契约分发矩阵——改一个字段前，先对照这张图确认会不会误伤 5 个下游里的任何一方</div>
+        </div>
+
+        <h3>4.1 TikTok × Meta × Google 后处理策略横向对标</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:130px;">对比维度</th>
+                <th>TikTok 后处理引擎</th>
+                <th>Meta 后处理引擎</th>
+                <th>Google 后处理与建模</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>主去重机制</strong></td>
+                <td><code>event_source_id + event + event_id</code>（显式 <code>event_id</code> 为主）</td>
+                <td><code>event_name + event_id</code> 为主；缺失时支持 <code>fbp / external_id</code> 降级兜底</td>
+                <td>依赖 <code>transaction_id</code>（订单号）去重</td>
+              </tr>
+              <tr>
+                <td><strong>窗口与更新策略</strong></td>
+                <td><strong>5 分钟合并 + 48 小时去重</strong>（First-In, First-Kept）</td>
+                <td><strong>48 小时去重窗口</strong>（先到为主，合并互补匹配参数）</td>
+                <td>支持长周期回传与事后 <strong>Conversion Adjustments（改价/撤单）</strong></td>
+              </tr>
+              <tr>
+                <td><strong>身份匹配图谱</strong></td>
+                <td>移动端账号图谱（<code>ttclid</code> + SHA-256 <code>em/ph</code> + <code>_ttp</code>）</td>
+                <td>全球最强实名社交跨端图谱（<code>em/ph</code> + <code>fbc/fbp</code>）</td>
+                <td>Google 全家桶登录图谱（Chrome/YouTube + <code>gclid/wbraid/gbraid</code>）</td>
+              </tr>
+              <tr>
+                <td><strong>隐私缺失补位</strong></td>
+                <td>LDU 限制标记 + 持续演进聚合与建模能力</td>
+                <td>AEM 聚合衡量 + 敏感行业自动剥离（Core Setup）</td>
+                <td><strong>Consent Mode v2 + 机器学习转化建模</strong>填补拒签缺口</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 5: DISTRIBUTED ARCHITECTURE & 6 PITFALLS -->
+      <section class="card" id="sec-distributed">
+        <div class="section-header">
+          <span class="section-num">5</span>
+          <h2>研发与系统视角：分布式去重架构权衡与 6 大深水工程坑</h2>
+        </div>
+
+        <h3>5.1 工程核心权衡：5 分钟合并窗口怎么在流计算里落地？</h3>
+        <p>当 Pixel 第 0.2 秒先到、EAPI 第 12 秒才补来邮箱和金额时，高并发流式后处理（Flink / 分布式流引擎 + SSD KV/RocksDB 状态存储）面临两种经典架构选择：</p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 275" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="5 分钟合并窗口的两种分布式流式架构权衡">
+            <defs>
+              <marker id="dArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+
+            <!-- Option A -->
+            <rect x="20" y="18" width="900" height="108" rx="12" fill="var(--svg-box)" stroke="#2563eb" stroke-width="1.5"/>
+            <rect x="20" y="18" width="235" height="26" rx="8" fill="#2563eb"/>
+            <text x="137" y="35" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">方案 A：微窗等待 (Micro-hold 3~5s)</text>
+
+            <rect x="42" y="58" width="175" height="52" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+            <text x="129" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">T=0.2s Pixel 先到</text>
+            <text x="129" y="98" text-anchor="middle" font-size="10" fill="#2563eb">暂存状态表，定时器 +5s</text>
+
+            <rect x="262" y="58" width="205" height="52" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+            <text x="364" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">T=2.0s EAPI 到达合并</text>
+            <text x="364" y="98" text-anchor="middle" font-size="10" fill="#059669">补齐邮箱/手机/精确金额</text>
+
+            <rect x="512" y="58" width="180" height="52" rx="8" fill="var(--svg-bg)" stroke="var(--svg-stroke)"/>
+            <text x="602" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">T=5.2s 一次性发射</text>
+            <text x="602" y="98" text-anchor="middle" font-size="10" fill="var(--svg-sub)">下游只收 1 条完美事件</text>
+
+            <rect x="720" y="56" width="182" height="56" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="811" y="78" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">权衡：下游极简</text>
+            <text x="811" y="96" text-anchor="middle" font-size="9.8" fill="#b45309">但增加 5s 延迟 &amp; 错过晚到EAPI</text>
+
+            <line x1="217" y1="84" x2="258" y2="84" stroke="#64748b" stroke-width="1.6" marker-end="url(#dArr)"/>
+            <line x1="467" y1="84" x2="508" y2="84" stroke="#64748b" stroke-width="1.6" marker-end="url(#dArr)"/>
+
+            <!-- Option B -->
+            <rect x="20" y="148" width="900" height="108" rx="12" fill="var(--svg-box)" stroke="#7c3aed" stroke-width="1.5"/>
+            <rect x="20" y="148" width="295" height="26" rx="8" fill="#7c3aed"/>
+            <text x="167" y="165" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">方案 B：先到先发 + 5min 内补发增强补丁</text>
+
+            <rect x="42" y="188" width="175" height="52" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+            <text x="129" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">T=0.2s Pixel 立即发射</text>
+            <text x="129" y="228" text-anchor="middle" font-size="10" fill="#7c3aed">写入 48h KV + 零延迟直达</text>
+
+            <rect x="262" y="188" width="205" height="52" rx="8" fill="#f0fdfa" stroke="#5eead4"/>
+            <text x="364" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">T=45s EAPI 命中 5min 窗</text>
+            <text x="364" y="228" text-anchor="middle" font-size="10" fill="#0f766e">提取增量字段生成补丁包</text>
+
+            <rect x="512" y="188" width="180" height="52" rx="8" fill="var(--svg-bg)" stroke="var(--svg-stroke)"/>
+            <text x="602" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">发 Enrichment Update</text>
+            <text x="602" y="228" text-anchor="middle" font-size="10" fill="var(--svg-sub)">同 event_id · 不重复计数!</text>
+
+            <rect x="720" y="186" width="182" height="56" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+            <text x="811" y="208" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">权衡：零延迟 + 完整 5min</text>
+            <text x="811" y="226" text-anchor="middle" font-size="9.8" fill="#047857">要求下游识别 Update 幂等更新</text>
+
+            <line x1="217" y1="214" x2="258" y2="214" stroke="#64748b" stroke-width="1.6" marker-end="url(#dArr)"/>
+            <line x1="467" y1="214" x2="508" y2="214" stroke="#64748b" stroke-width="1.6" marker-end="url(#dArr)"/>
+          </svg>
+          <div class="diagram-caption">图 3：5 分钟合并窗口的两种主流分布式流式架构权衡（微窗等待 vs 先发+补丁更新）</div>
+        </div>
+
+        <h3>5.1.2 Review 深化：字段冲突怎么合并？+ 6 大黄金监控与 4 层安全发布防线</h3>
+        <p>资深研发必问：<em>“Pixel 0.2s 传了原价 <code>value=100</code>，EAPI 3s 后传了折后实付 <code>value=85</code>，合并算子听谁的？”</em> 按字段语义通常分三类规则：</p>
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">1. 集合并集 (Union)</span>
+            <h4>身份匹配键全部保留</h4>
+            <p><code>ttclid</code>、<code>_ttp</code>、哈希 <code>em/ph</code>、<code>external_id</code> 取并集送给 Identity Graph，两端互补最大化拉高匹配率。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">2. 补空原则 (Fill-Null)</span>
+            <h4>通用字段先到为主</h4>
+            <p>以先到达的主记录为基准，仅当某字段缺失或因 Bad Hash 被置空时，才用后到记录的非空值填补。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">3. 真值优先 (Override)</span>
+            <h4>交易值可配置“服务端优先”</h4>
+            <p>高阶策略允许 <code>value/currency</code> 以 EAPI 实付值为准（防前端漏扣券或篡改），而 <code>user_agent/referrer</code> 保持浏览器优先。</p>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:18px;">
+          <div class="callout blue" style="margin:0;">
+            <div class="callout-title">📊 后处理日常盯盘“6 大黄金监控指标 (Golden Signals)”</div>
+            <p style="font-size:0.85rem;">
+              ① 端到端处理延迟（P50 / P99）；② 上游 Kafka Lag 与单分片倾斜度；③ 各 <code>drop_reason</code> 占比曲线（单一原因突刺立刻告警）；④ 大盘 Identity Match Rate &amp; EMQ 分位数；⑤ 异常超高去重率（抓固定 <code>event_id</code> 客户）；⑥ 极值金额 Winsorization 触发率与未知币种占比。
+            </p>
+          </div>
+          <div class="callout emerald" style="margin:0;">
+            <div class="callout-title">🛡️ 改动后处理代码的“4 层安全发布防线（防 P0 事故）”</div>
+            <p style="font-size:0.85rem;">
+              <strong>1. 离线回放 Diff</strong>（拿线上 1h 真实报文比对新老版本输出差异）→ <strong>2. Shadow Traffic 影子双跑</strong>（复制 1% 实时流量只写 Diff 日志，绝不发下游）→ <strong>3. 白名单 Pixel 小灰度</strong> → <strong>4. 1%→10%→50%→100% 放量</strong>，紧盯 6 黄金指标异常秒级回滚！
+            </p>
+          </div>
+        </div>
+
+        <h3>5.2 后处理后端最容易踩的 6 个分布式工程深水坑</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">深水坑 1 · 固定 event_id 误杀</span>
+            <h4>把全站订单硬编码成同一个 <code>event_id</code></h4>
+            <p>广告主写 Bug 把所有订单的 <code>event_id</code> 写死成 <code>"order_id"</code> 或 <code>""</code>！若引擎无脑去重，该客户 48h 内所有真实成交会被误杀得只剩 1 单！必须跳过空 ID，并对超高去重率（如 &gt;95%）触发异常告警与热点保护。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">深水坑 2 · 48h 状态存储爆炸</span>
+            <h4>千亿级 Key 存储成本与热点分片</h4>
+            <p>全网 48h 去重 Key 动辄数百亿，纯放 Redis 内存成本极高。需采用 <strong>SSD KV / Flink RocksDB 压缩存储 + 自动 TTL + 复合 Key 哈希打散</strong>，防单大户热点 Key 打穿分片。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">深水坑 3 · 图谱 RPC 抖动引发 Lag</span>
+            <h4>同步查 Identity Graph 拖垮全网队列</h4>
+            <p>Identity Graph 只要抖动 50ms，同步调用就会让全网 Kafka 积压数千万条！必须采用 <strong>Async I/O 异步批查 + 本地热点 LRU 缓存 + 严格超时降级直通</strong>（超时先带原始键放行，绝不拖垮主链路）。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">深水坑 4 · 静默丢弃（Silent Drop）</span>
+            <h4>没有 <code>drop_reason</code> 的过滤都是排障灾难</h4>
+            <p>后处理动辄十几个拦截点，任何一处 <code>return</code> 没打标准枚举指标和抽样日志，线上客户来问“为什么少了 15% 数据”就会变成无头悬案。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">深水坑 5 · 故障回溯重放的非幂等陷阱</span>
+            <h4>回退 Kafka Offset 被去重表全杀光！</h4>
+            <p>发版出 Bug 需要重放 2 小时前的 Kafka 数据——如果 48h 去重表已记住这批 <code>event_id</code>，重放流量会被 100% 误杀；若暴力跳过去重又会让报表双倍叠加！必须提前设计带版本号/重放通道的幂等预案。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">深水坑 6 · 规则与汇率热更新分裂</span>
+            <h4>几百个流式节点配置版本短暂不一致</h4>
+            <p>Custom Conversions 规则、每日汇率表、合规降级标签必须通过广播流或版本化配置中心实现无锁热更新，并监控集群节点配置版本号是否收敛。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: TRIAGE -->
+      <section class="card" id="sec-triage">
+        <div class="section-header">
+          <span class="section-num">6</span>
+          <h2>实战篇：后处理高频线上故障排障决策树（6 大症状）</h2>
+        </div>
+
+        <div class="sim-controls" id="triageTabs">
+          <button class="tab-btn active" data-triage="t1" type="button">1. 消费积压 Kafka Lag 飙升</button>
+          <button class="tab-btn" data-triage="t2" type="button">2. 单客户转化突然跌剩 1 条</button>
+          <button class="tab-btn" data-triage="t3" type="button">3. 双发 EAPI 但 EMQ 毫无提升</button>
+          <button class="tab-btn" data-triage="t4" type="button">4. 报表 ROAS 突然飙升千倍</button>
+          <button class="tab-btn" data-triage="t5" type="button">5. 下游少 15% 数据找不到去向</button>
+          <button class="tab-btn" data-triage="t6" type="button">6. 自定义转化突然归零</button>
+        </div>
+
+        <div class="triage-panel active" data-triage-panel="t1">
+          <strong>定界目标：90% 是外部 RPC 抖动、大户突发热点或状态后端 GC/IO 瓶颈。</strong>
+          <ul class="step-list">
+            <li class="step-item"><span class="step-idx">1</span><div><strong>首查外部依赖延迟：</strong>看 Identity Graph RPC、Catalog 查库或去重 KV 存储的 P99 耗时是否突增，确认降级超时开关是否生效。</div></li>
+            <li class="step-item"><span class="step-idx">2</span><div><strong>查分片倾斜（Data Skew）：</strong>看是不是某一个 Kafka Partition 或 Flink Subtask 卡死——大概率是某头部客户大促爆发、或有客户把 <code>event_id</code> 写死成常量打爆单分片热点！</div></li>
+            <li class="step-item"><span class="step-idx">3</span><div><strong>保核心降级：</strong>必要时对非核心旁路（Diagnostics 采样、低优先级富化）降级，死保归因与算法主链路不积压。</div></li>
+          </ul>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t2">
+          <strong>定界目标：立刻怀疑“固定常量 <code>event_id</code> 误杀”！</strong>
+          <ul class="step-list">
+            <li class="step-item"><span class="step-idx">1</span><div><strong>查该 Pixel 去重丢弃率：</strong>如果 <code>dedup_dropped</code> 占比瞬间飙到 99% 且全命中同一个 <code>event_id</code>（如 <code>"12345"</code> 或 <code>"null"</code>），立刻定位为客户前端/后端写死固定 ID！</div></li>
+            <li class="step-item"><span class="step-idx">2</span><div><strong>排查是否刚改了域名白名单或触发合规封禁：</strong>查看 <code>drop_reason</code> 分布确认不是白名单误拦主站域名。</div></li>
+          </ul>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t3">
+          <strong>定界目标：核查 EAPI 到达时间差是否错过了 5 分钟合并窗口！</strong>
+          <ul class="step-list">
+            <li class="step-item"><span class="step-idx">1</span><div><strong>拉取双端到达时间差分布：</strong>抽样同 <code>event_id</code> 的 Pixel 到达时间与 EAPI 到达时间——如果 EAPI 普遍晚了 10 分钟甚至 1 小时（Cron 批跑），就会直接落入严格丢弃区，无法合并 PII！</div></li>
+            <li class="step-item"><span class="step-idx">2</span><div><strong>核查 EAPI 本身 PII 质量：</strong>确认 EAPI 传的邮箱/手机没踩中未归一化或空串哈希 <code>e3b0c442...</code>。</div></li>
+          </ul>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t4">
+          <strong>定界目标：检查多币种汇率错配或极端大额测试单穿透！</strong>
+          <ul class="step-list">
+            <li class="step-item"><span class="step-idx">1</span><div><strong>抽样 Top Value 订单：</strong>按折算后 USD 金额倒序查该 Pixel 订单，一眼就能揪出把 JPY/IDR/VND 错标成 USD，或者测试单 <code>value = 9999999</code> 的元凶。</div></li>
+            <li class="step-item"><span class="step-idx">2</span><div><strong>核查极值截断开关：</strong>确认喂给 VBO 模型侧的 Winsorization 封顶阈值是否生效，避免污染出价模型。</div></li>
+          </ul>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t5">
+          <strong>定界目标：拉取该 Pixel 的结构化 <code>drop_reason</code> 漏斗大盘！</strong>
+          <ul class="step-list">
+            <li class="step-item"><span class="step-idx">1</span><div><strong>对比网关入队数 vs 后处理吐出数：</strong>按 <code>drop_reason</code> 分组聚合（如 <code>domain_not_allowed</code>、<code>event_time_expired</code>、<code>dedup_dropped</code>、<code>ldu_filtered_for_audience</code>）。</div></li>
+            <li class="step-item"><span class="step-idx">2</span><div><strong>核查下游差异过滤：</strong>如果少了的数据集中在自定义受众或算法流而非归因流，重点排查是否开启了 <code>limited_data_use: true</code> 或医疗健康合规降级！</div></li>
+          </ul>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t6">
+          <strong>定界目标：定位是基础事件断流，还是规则配置/热更新未命中！</strong>
+          <ul class="step-list">
+            <li class="step-item"><span class="step-idx">1</span><div><strong>查基础事件是否正常：</strong>先看底层 <code>CompletePayment</code> 或 <code>PageView</code> 还在不在流里；如果底层事件正常，说明是自定义转化过滤条件没匹配上（例如网站改了 URL 路径或币种变化导致金额没过阈值）。</div></li>
+            <li class="step-item"><span class="step-idx">2</span><div><strong>查后处理节点规则版本号：</strong>确认配置中心推送到流式集群的自定义转化规则缓存已成功热更新。</div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- SECTION 7: CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header">
+          <span class="section-num">7</span>
+          <h2>回公司对照自查清单（8 个高价值问题 · 阶段一收官闭环）</h2>
+        </div>
+
+        <div class="checklist-header">
+          <p style="margin:0;">搞清楚这 8 个问题，你就彻底打通了自己负责的 <strong>EM Web + EAPI + 后处理</strong> 完整核心自留地！</p>
+          <span class="check-progress" id="checkProgress">已完成 0 / 8</span>
+        </div>
+
+        <div class="checklist" id="checklist">
+          <label class="check-item" data-id="p1"><input type="checkbox" /><div><span class="check-title">1. 画清我负责的后处理算子在整个流水线里的精确位置</span><span class="check-desc">上游消费哪个 MQ Topic？处于清洗、去重、匹配、合规还是分发哪一环？下游吐给哪几个 Topic/表？</span></div></label>
+          <label class="check-item" data-id="p2"><input type="checkbox" /><div><span class="check-title">2. 搞清去重状态存储与 5 分钟合并的真实工程方案</span><span class="check-desc">48h 去重 Key 存在哪种存储里（RocksDB / Redis / 内部 KV）？5 分钟合并用的是微窗等待，还是先发 + Enrichment 补丁更新？</span></div></label>
+          <label class="check-item" data-id="p3"><input type="checkbox" /><div><span class="check-title">3. 核查“空 / 固定常量 <code>event_id</code>”的防误杀与防热点逻辑</span><span class="check-desc">当广告主传空串或把全站订单写成同一个 <code>event_id</code> 时，我们代码里怎么防误杀正常订单和防单分片热点？</span></div></label>
+          <label class="check-item" data-id="p4"><input type="checkbox" /><div><span class="check-title">4. 整理一份完整的《后处理 Drop Reason 枚举速查表》</span><span class="check-desc">把代码里所有拦截/丢弃/截断的枚举整理成表，标清哪些会透出给 Events Manager Diagnostics，哪些只在内部监控可见。</span></div></label>
+          <label class="check-item" data-id="p5"><input type="checkbox" /><div><span class="check-title">5. 查清多币种汇率折算与异常大额 <code>value</code> 截断规则</span><span class="check-desc">汇率表从哪同步、多久刷新？异常大额是丢弃整条事件还是 Winsorize 封顶后保留转化计数？</span></div></label>
+          <label class="check-item" data-id="p6"><input type="checkbox" /><div><span class="check-title">6. 摸清 Identity Graph / Catalog 远程查询的容错与降级策略</span><span class="check-desc">异步批查大小、超时阈值分别是多少？下游图谱抖动时是降级直通还是重试背压？</span></div></label>
+          <label class="check-item" data-id="p7"><input type="checkbox" /><div><span class="check-title">7. 确认 LDU 与敏感降级标记的下游分工边界</span><span class="check-desc">是在后处理直接按不同下游 Sink 物理过滤掉受限事件，还是透传标记由归因/算法/受众各自按契约过滤？</span></div></label>
+          <label class="check-item" data-id="p8"><input type="checkbox" /><div><span class="check-title">8. 了解团队的 MQ 故障回溯重放（Replay）标准预案</span><span class="check-desc">万一后处理发版出 Bug 需要重放过去 1 小时数据，如何处理与 48h 去重状态表的冲突，避免数据全被误杀或报表翻倍？</span></div></label>
+        </div>
+      </section>
+
+      <footer>
+        🎉 恭喜完成阶段一（核心自留地：EM Web + EAPI + 后处理）全通关！ · 下一站进入阶段二（紧邻上游）：模块 4 TikTok Pixel 浏览器端原理与信号衰减
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // 1. Progress bar
+      const progressBar = document.getElementById('progressBar');
+      function updateProgress() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = (docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Theme toggle
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncThemeBtn() {
+        themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式';
+      }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('em_notes_theme', next);
+        syncThemeBtn();
+      });
+
+      // 3. TOC Scrollspy
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks
+        .map(function (link) { return { link: link, el: document.getElementById(link.getAttribute('href').slice(1)) }; })
+        .filter(function (item) { return item.el; });
+      function updateToc() {
+        const y = window.scrollY + 120;
+        let current = sections[0];
+        for (let i = 0; i < sections.length; i++) {
+          if (sections[i].el.offsetTop <= y) current = sections[i];
+        }
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (current) current.link.classList.add('active');
+      }
+      window.addEventListener('scroll', updateToc, { passive: true });
+      updateToc();
+
+      // 4. 6-Stage Transformation Stepper
+      const stages = [
+        {
+          title: 'Stage 0 · 刚进 MQ 的原始粗矿石（来自日本站双端上报）',
+          json: {
+            source: 'browser_pixel (0.2s) + server_eapi (4.5s)',
+            pixel_id: 'C_JP_BRAND_88',
+            event: 'CompletePayment',
+            event_id: 'JP_ORD_77412',
+            event_time: 1766580000,
+            page_url: 'https://jp.brand.com/thanks?utm_rand=9831a&sid=x99',
+            user: {
+              email: '6f8749c5...有效SHA256(来自EAPI)',
+              phone: 'e3b0c44298fc1c14...空串SHA256!',
+              ttclid: null,
+              ttp: 'ttp_cookie_jp_119'
+            },
+            properties: {
+              currency: 'JPY',
+              value: 18500,
+              contents: [{ content_id: 'SKU_COAT_09' }]
+            },
+            limited_data_use: false
+          },
+          diffs: [
+            { cls: 'warn', title: '原始痛点 1：带随机参数的脏 URL', desc: 'utm_rand=9831a 如果直接入 OLAP 会引发高基数爆炸。' },
+            { cls: 'drop', title: '原始痛点 2：空串手机哈希混入', desc: 'phone 字段是空串 "" 的 SHA-256，必须识别剔除。' },
+            { cls: 'warn', title: '原始痛点 3：本地货币 JPY', desc: '18,500 日元绝不能直接当 18,500 美元喂给 VBO 模型！' },
+            { cls: '', title: '原始痛点 4：跨设备无 ttclid', desc: '用户在电脑直接访问下单，只能靠 EAPI 的邮箱做跨端匹配。' }
+          ]
+        },
+        {
+          title: 'Stage 1 · 标准化清洗、Bad Hash 剔除与 FX 汇率折算',
+          json: {
+            pixel_id: 'C_JP_BRAND_88',
+            event: 'CompletePayment',
+            event_id: 'JP_ORD_77412',
+            norm_domain: 'jp.brand.com',
+            norm_path: '/thanks',
+            user: {
+              email: '6f8749c5...有效SHA256',
+              phone: null,
+              ttp: 'ttp_cookie_jp_119'
+            },
+            properties: {
+              raw_currency: 'JPY',
+              raw_value: 18500,
+              usd_value: 120.25,
+              is_outlier_capped: false,
+              contents: [{ content_id: 'SKU_COAT_09' }]
+            },
+            diag_flags: ['bad_hash_phone_stripped']
+          },
+          diffs: [
+            { cls: 'ok', title: '✅ URL 归一化完成', desc: '剥离随机 Query，提取 norm_domain="jp.brand.com" 与 norm_path="/thanks"。' },
+            { cls: 'drop', title: '🧹 Bad Hash 拦截置空', desc: '命中空串黑名单，将 phone 置空并打标 bad_hash_phone_stripped 给 Diagnostics 告警。' },
+            { cls: 'ok', title: '💱 FX 折算 + 极值校验通过', desc: '按当日汇率折算为 usd_value = 120.25，未触发 IQR 极值截断上限。' }
+          ]
+        },
+        {
+          title: 'Stage 2 · 去重与 5 分钟互补合并完成',
+          json: {
+            dedup_key: 'C_JP_BRAND_88:CompletePayment:JP_ORD_77412',
+            dedup_status: 'MERGED_WITHIN_5MIN',
+            primary_channel: 'browser_pixel (T+0.2s)',
+            enriched_by: 'server_eapi (T+4.5s)',
+            merged_fields: ['user.email', 'properties.usd_value'],
+            dedup_ttl: '48h (written to SSD KV)',
+            user: {
+              email: '6f8749c5...有效SHA256 (补齐!)',
+              ttp: 'ttp_cookie_jp_119 (保留!)'
+            }
+          },
+          diffs: [
+            { cls: 'ok', title: '✅ 命中 5 分钟合并窗口（时差 4.3 秒）', desc: '保留先到的 Pixel 记录为主记录，并把 4.3 秒后 EAPI 带来的 SHA-256 邮箱和精确金额无缝缝合！' },
+            { cls: 'ok', title: '🔒 写入 48h 去重状态表', desc: '后续 48 小时内若再收到相同 dedup_key，将被直接标记 dedup_dropped 丢弃。' }
+          ]
+        },
+        {
+          title: 'Stage 3 · Identity Graph 身份匹配、Catalog 关联与自定义转化派生',
+          json: {
+            resolved_user_id: 'tt_uid_enc_9920183',
+            match_type: 'DETERMINISTIC_EMAIL_GRAPH',
+            emq_signal_bucket: 'HIGH (8.4)',
+            catalog_match: {
+              catalog_id: 'CAT_JP_01',
+              sku_matched: true,
+              category: 'Outerwear'
+            },
+            derived_custom_conversions: [
+              'CC_VIP_ORDER_OVER_80_USD (命中 usd_value=120.25 >= 80)'
+            ]
+          },
+          diffs: [
+            { cls: 'ok', title: '🎯 跨设备确定性匹配成功！', desc: '虽然没 ttclid，但靠合并进来的哈希邮箱在 Identity Graph 中精准命中用户中午在手机上的 TikTok 账号！' },
+            { cls: 'ok', title: '🛍️ Catalog SKU 匹配成功', desc: 'SKU_COAT_09 命中主商品目录，补齐类目 Outerwear 供 VSA 动态商品广告使用。' },
+            { cls: '', title: '✨ 规则引擎动态派生 VIP 转化', desc: '因 $120.25 >= $80，自动裂变出自定义转化 CC_VIP_ORDER_OVER_80_USD！' }
+          ]
+        },
+        {
+          title: 'Stage 4 · 域名权限、LDU 隐私与敏感行业合规过检',
+          json: {
+            domain_permission: 'PASS (jp.brand.com in Allowlist)',
+            anti_fraud_score: 'CLEAN',
+            limited_data_use: false,
+            sensitive_vertical_restriction: 'NONE',
+            drop_reason: null,
+            ready_for_fanout: true
+          },
+          diffs: [
+            { cls: 'ok', title: '🛡️ 域名白名单放行', desc: 'jp.brand.com 在授权白名单内，确认非竞对投毒流量。' },
+            { cls: 'ok', title: '⚖️ 隐私与合规全绿灯', desc: 'limited_data_use=false 且非医疗/金融受限资产，允许流向全部 5 个下游（含个性化模型与受众）。' }
+          ]
+        },
+        {
+          title: 'Stage 5 · 按契约差异化分发给 5 大下游消费方',
+          json: {
+            sink_1_attribution: 'EMITTED (附 tt_uid + 120.25 USD + CC_VIP)',
+            sink_2_ranking_vbo: 'EMITTED (低延迟喂给 oCPM/VBO 正样本流)',
+            sink_3_audiences_vsa: 'EMITTED (更新 Outerwear 已购排除/再营销受众)',
+            sink_4_olap_overview: 'EMITTED (去重 Total +1，按账户时区归日)',
+            sink_5_diagnostics_emq: 'EMITTED (去重合并+1，EMQ 高分，提示修复空手机哈希)'
+          },
+          diffs: [
+            { cls: 'ok', title: '🚀 1 份高标号燃料，精准喂饱 5 大引擎', desc: '归因顺利连回中午手机点击；算法学会找高客单外套买家；同时 Diagnostics 温柔提示客户修掉空串手机哈希！' }
+          ]
+        }
+      ];
+
+      const stageBtns = Array.from(document.querySelectorAll('#stageTabs .tab-btn'));
+      const nextStageBtn = document.getElementById('nextStageBtn');
+      const stageJsonTitle = document.getElementById('stageJsonTitle');
+      const stageJson = document.getElementById('stageJson');
+      const stageDiff = document.getElementById('stageDiff');
+      let curStageIdx = 0;
+
+      function renderStage(idx) {
+        curStageIdx = idx;
+        const s = stages[idx];
+        stageBtns.forEach(function (b, i) { b.classList.toggle('active', i === idx); });
+        stageJsonTitle.textContent = s.title;
+        stageJson.textContent = JSON.stringify(s.json, null, 2);
+        stageDiff.innerHTML = s.diffs.map(function (d) {
+          return '<div class="diff-item ' + d.cls + '"><strong>' + d.title + '</strong><div>' + d.desc + '</div></div>';
+        }).join('');
+        nextStageBtn.textContent = idx === stages.length - 1 ? '↺ 从头再看一遍' : '下一步 →';
+      }
+
+      stageBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderStage(parseInt(btn.getAttribute('data-stage'), 10));
+        });
+      });
+      nextStageBtn.addEventListener('click', function () {
+        renderStage((curStageIdx + 1) % stages.length);
+      });
+      renderStage(0);
+
+      // 5. Dedup & 5-Min Merge Simulator
+      const dedupData = {
+        sec2: {
+          lit: [0, 'lit-emerald'],
+          outcome: '<span class="mini-card-badge badge-emerald">命中 5 分钟合并窗口</span><h4 style="margin:6px 0;">✅ 完美合并：只计 1 单 + EMQ 大涨</h4><p><strong>T+0.2s：</strong>Browser Pixel 先到，锁定为主记录（含 <code>_ttp</code>、页面 URL）。</p><p><strong>T+2.2s：</strong>Server EAPI 到达，命中同一 <code>event_id</code> 且在 5 分钟内 → <strong>把 EAPI 独有的哈希邮箱/手机号与精确金额合并进主记录！</strong></p><p style="margin:0;"><strong>结果：</strong>Total Events = <strong>1</strong>，EMQ 从 5.2 跃升至 <strong>8.7</strong>。</p>',
+          payload: '<strong>合并后喂给下游的黄金记录：</strong><pre class="code-block" style="margin-top:8px;">{\n  "event_id": "ORD_8821",\n  "status": "DEDUP_MERGED",\n  "ttp": "from_pixel",\n  "email_sha256": "merged_from_eapi",\n  "phone_sha256": "merged_from_eapi",\n  "usd_value": 129.99\n}</pre>'
+        },
+        min3: {
+          lit: [0, 'lit-emerald'],
+          outcome: '<span class="mini-card-badge badge-emerald">命中 5 分钟合并窗口</span><h4 style="margin:6px 0;">✅ 反向先到照样合并（First-In, First-Kept）</h4><p><strong>T+0.5s：</strong>服务端支付回调极快，EAPI 先到达锁定为主记录。</p><p><strong>T+3 分钟：</strong>用户慢悠悠回到感谢页触发 Pixel，仍在 5 分钟内 → 把浏览器端补采的 <code>_ttp</code> 与页面上下文合并进 EAPI 记录。</p><p style="margin:0;"><strong>结果：</strong>Total Events = <strong>1</strong>，两端优势兼得。</p>',
+          payload: '<strong>合并后喂给下游的黄金记录：</strong><pre class="code-block" style="margin-top:8px;">{\n  "event_id": "ORD_8821",\n  "status": "DEDUP_MERGED",\n  "primary": "server_eapi",\n  "enriched_by": "browser_pixel",\n  "ttp": "merged_from_pixel",\n  "email_sha256": "from_eapi"\n}</pre>'
+        },
+        min60: {
+          lit: [1, 'lit-amber'],
+          outcome: '<span class="mini-card-badge badge-amber">落入 5min~48h 严格去重区</span><h4 style="margin:6px 0;">⚠️ 没翻倍，但白写了一套 EAPI！</h4><p><strong>T+0.2s：</strong>Browser Pixel 先到（无邮箱/手机），EMQ 仅 5.0。</p><p><strong>T+60 分钟：</strong>客户用每小时 Cron 批跑发 EAPI，已错过 5 分钟合并窗！引擎判定为 48h 内重复件，<strong>直接丢弃 EAPI 的强 PII 参数！</strong></p><p style="margin:0;"><strong>结果：</strong>Total Events = <strong>1</strong>，但 EAPI 的高权重匹配键全浪费（仅能救回被 AdBlocker 拦掉 Pixel 的那小部分订单）。</p>',
+          payload: '<strong>第二条事件处理结果：</strong><pre class="code-block" style="margin-top:8px;">{\n  "event_id": "ORD_8821",\n  "action": "STRICT_DEDUP_DROPPED",\n  "reason": "arrived_after_5min_merge_window",\n  "emq_gain_from_eapi": "0 (WASTED!)"\n}</pre>'
+        },
+        hr52: {
+          lit: [2, 'lit-rose'],
+          outcome: '<span class="mini-card-badge badge-rose">超过 48 小时 TTL 过期</span><h4 style="margin:6px 0;">🚨 转化直接翻倍！报表严重失真</h4><p><strong>周一 10:00：</strong>Browser Pixel 正常上报 <code>ORD_8821</code>，写入 48h 去重状态表。</p><p><strong>周三 14:00（+52h）：</strong>离线补偿脚本重发 <code>ORD_8821</code>，此时去重 Key 已过期清除，引擎将其当成一条<strong>全新订单</strong>放行！</p><p style="margin:0;"><strong>结果：</strong>Total Events = <strong>2（虚高翻倍）</strong>，ROAS 虚增 100%！</p>',
+          payload: '<strong>下游收到的异常结果：</strong><pre class="code-block" style="margin-top:8px;">{\n  "event_id": "ORD_8821",\n  "status": "TREATED_AS_NEW_EVENT",\n  "reason": "dedup_key_expired_gt_48h",\n  "counted_conversions": 2\n}</pre>'
+        },
+        const_id: {
+          lit: [1, 'lit-rose'],
+          outcome: '<span class="mini-card-badge badge-rose">致命代码 Bug · 全站误杀</span><h4 style="margin:6px 0;">💣 1000 个买家的订单被误杀得只剩 1 单！</h4><p><strong>灾难现场：</strong>客户开发人员把 <code>event_id</code> 错写死成常量字符串 <code>"order_id"</code>（没替换成动态订单号）。</p><p><strong>后果：</strong>48 小时内无论来多少不同买家下单，全部命中同一个去重 Key，后面 999 笔真实订单被直接 <code>dedup_dropped</code>！</p><p style="margin:0;"><strong>后端防线：</strong>监控异常高去重率（&gt;95%）立刻触发 Diagnostics 红色阻断告警并防热点打爆分片。</p>',
+          payload: '<strong>监控告警样本：</strong><pre class="code-block" style="margin-top:8px;">{\n  "alert": "ABNORMAL_DEDUP_RATE_99.9%",\n  "hot_key": "C_SHOP:CompletePayment:order_id",\n  "dropped_orders_48h": 999,\n  "kept_orders_48h": 1\n}</pre>'
+        }
+      };
+
+      const dedupBtns = Array.from(document.querySelectorAll('#dedupTabs .tab-btn'));
+      const winEls = [document.getElementById('win0'), document.getElementById('win1'), document.getElementById('win2')];
+      const dedupOutcome = document.getElementById('dedupOutcome');
+      const dedupPayload = document.getElementById('dedupPayload');
+
+      function renderDedup(key) {
+        const d = dedupData[key];
+        if (!d) return;
+        winEls.forEach(function (el) { el.className = 'win-seg'; });
+        winEls[d.lit[0]].classList.add(d.lit[1]);
+        dedupOutcome.innerHTML = d.outcome;
+        dedupPayload.innerHTML = d.payload;
+      }
+      dedupBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          dedupBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          renderDedup(btn.getAttribute('data-dd'));
+        });
+      });
+      renderDedup('sec2');
+
+      // 6. Story tabs + Expand all
+      const storyBtns = Array.from(document.querySelectorAll('#storyTabs .tab-btn'));
+      const storyPanels = Array.from(document.querySelectorAll('[data-story-panel]'));
+      const expandStoriesBtn = document.getElementById('expandStoriesBtn');
+      let allExpanded = false;
+
+      storyBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          allExpanded = false;
+          expandStoriesBtn.textContent = '展开全部 6 个故事';
+          const target = btn.getAttribute('data-story');
+          storyBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          storyPanels.forEach(function (p) {
+            p.classList.toggle('active', p.getAttribute('data-story-panel') === target);
+          });
+        });
+      });
+
+      expandStoriesBtn.addEventListener('click', function () {
+        allExpanded = !allExpanded;
+        if (allExpanded) {
+          expandStoriesBtn.textContent = '收起为标签切换';
+          storyBtns.forEach(function (b) { b.classList.remove('active'); });
+          storyPanels.forEach(function (p) { p.classList.add('active'); });
+        } else {
+          expandStoriesBtn.textContent = '展开全部 6 个故事';
+          storyBtns[0].click();
+        }
+      });
+
+      // 7. Triage tabs
+      const triageBtns = Array.from(document.querySelectorAll('#triageTabs .tab-btn'));
+      const triagePanels = Array.from(document.querySelectorAll('[data-triage-panel]'));
+      triageBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-triage');
+          triageBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          triagePanels.forEach(function (p) {
+            p.classList.toggle('active', p.getAttribute('data-triage-panel') === target);
+          });
+        });
+      });
+
+      // 8. Checklist with localStorage
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod3_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id');
+          const input = item.querySelector('input');
+          const checked = Boolean(savedState[id]);
+          input.checked = checked;
+          item.classList.toggle('checked', checked);
+          if (checked) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id');
+        const input = item.querySelector('input');
+        input.addEventListener('change', function () {
+          savedState[id] = input.checked;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {}
+          syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+  <script src="./adtech-fun.js"></script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 7：转化信号如何驱动广告算法与出价优化 | Signal 体系</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --bg-elevated: #ffffff; --bg-subtle: #eef2f9;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --primary: #e11d48; --primary-soft: #fff1f2; --primary-border: #fecdd3;
+      --blue: #2563eb; --blue-soft: #eff6ff;
+      --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb;
+      --violet: #7c3aed; --violet-soft: #f5f3ff;
+      --emerald: #059669; --emerald-soft: #ecfdf5;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px; --radius-sm: 10px;
+      --svg-bg: #ffffff; --svg-box: #f8fafc; --svg-stroke: #cbd5e1; --svg-text: #0f172a; --svg-sub: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #090e1a; --bg-elevated: #111827; --bg-subtle: #1e293b;
+      --text: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --border: #1f2937; --border-strong: #334155;
+      --primary: #fb7185; --primary-soft: rgba(244, 63, 94, 0.15); --primary-border: rgba(251, 113, 133, 0.35);
+      --blue: #60a5fa; --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf; --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24; --amber-soft: rgba(245, 158, 11, 0.14);
+      --violet: #a78bfa; --violet-soft: rgba(139, 92, 246, 0.15);
+      --emerald: #34d399; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a; --svg-box: #1e293b; --svg-stroke: #334155; --svg-text: #f1f5f9; --svg-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; transition: background 0.25s ease, color 0.25s ease; }
+    .progress-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0%; background: linear-gradient(90deg, #e11d48, #d97706, #7c3aed); z-index: 1000; transition: width 0.08s linear; }
+    .topbar { position: sticky; top: 0; z-index: 900; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge { background: linear-gradient(135deg, #e11d48, #d97706); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text); padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sidebar { position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm); max-height: calc(100vh - 96px); overflow-y: auto; }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-link.active { background: var(--primary-soft); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { background: linear-gradient(135deg, #881337 0%, #be123c 48%, #b45309 100%); color: #f8fafc; border-radius: 20px; padding: 36px 38px; box-shadow: var(--shadow-md); }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0; }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    h3 { margin: 22px 0 10px; font-size: 1.08rem; color: var(--text); }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--blue); padding: 2px 6px; border-radius: 6px; }
+    .formula-box { background: var(--bg); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 10px; padding: 16px 20px; margin: 14px 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; font-weight: 700; color: var(--text); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-rose { background: var(--primary-soft); color: var(--primary); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); padding: 7px 13px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .ecpm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .ecpm-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 15px; text-align: center; }
+    .ecpm-num { font-size: 1.75rem; font-weight: 900; margin: 6px 0; font-variant-numeric: tabular-nums; }
+    .checklist-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .check-progress { font-size: 0.84rem; font-weight: 700; color: var(--emerald); background: var(--emerald-soft); padding: 4px 12px; border-radius: 999px; }
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .check-item { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+    .check-item.checked { background: var(--emerald-soft); border-color: color-mix(in srgb, var(--emerald) 45%, transparent); }
+    .check-item input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+    .check-item.checked .check-title { text-decoration: line-through; opacity: 0.76; }
+    .check-title { font-weight: 700; font-size: 0.92rem; color: var(--text); display: block; margin-bottom: 3px; }
+    .check-desc { font-size: 0.84rem; color: var(--text-secondary); display: block; }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; max-height: none; } .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-3, .ecpm-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .hero { padding: 24px 20px; } section.card { padding: 20px 18px; } .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge">模块 7 / 11 · 阶段三下游</span><span>转化信号如何驱动广告算法与出价优化</span></div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./06-attribution-and-discrepancy.html">← 模块 6</a>
+        <a class="btn-pill" href="./08-reporting-audiences-catalog.html">模块 8 →</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link active" href="#sec-ecpm">0. 灵魂公式：eCPM 与大盘收入</a></li>
+        <li><a class="toc-link" href="#sec-sim">↳ 互动：信号质量对 eCPM 冲击器</a></li>
+        <li><a class="toc-link" href="#sec-bidding">1. 四大出价策略与 Signal 脾气</a></li>
+        <li><a class="toc-link" href="#sec-delay">2. 50 转化冷启动 &amp; 延迟转化陷阱</a></li>
+        <li><a class="toc-link" href="#sec-stories">3. 3 个信号“带偏/击穿”模型故事</a></li>
+        <li><a class="toc-link" href="#sec-checklist">4. 回公司对照自查清单（6 问）</a></li>
+      </ul>
+      <div class="toc-meta"><div>🤖 阶段三：紧邻下游</div><div>🎯 看懂算法为什么把 Signal 当命根子</div><div>⚡ 2 张高清 SVG · eCPM 模拟器</div></div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段三（紧邻下游）· 模块 7</div>
+        <h1>模块 7：转化信号如何驱动广告算法与出价优化</h1>
+        <p class="hero-lead">
+          为什么 Signal 断流 3 小时就是大盘 P0 事故？本篇从商业化核心 <strong>eCPM 竞价公式</strong>、<strong>oCPM / Cost Cap / VBO / Min ROAS</strong> 四大出价策略、<strong>50 转化冷启动</strong>与 <strong>Conversion Delay 假负样本陷阱</strong>，让你彻底看懂你吐出的每一条转化信号是如何直接变成平台真金白银的！
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">eCPM = Bid × pCTR × pCVR × 1000</span>
+          <span class="hero-tag">VBO / Min ROAS / Cost Cap</span>
+          <span class="hero-tag">Learning Phase (50 Conversions)</span>
+          <span class="hero-tag">Conversion Delay &amp; 死亡螺旋</span>
+        </div>
+      </section>
+
+      <!-- SECTION 0 -->
+      <section class="card" id="sec-ecpm">
+        <div class="section-header"><span class="section-num">0</span><h2>商业化灵魂公式：Signal 丢单为什么直接打崩平台收入？</h2></div>
+        <div class="formula-box">
+          转化数优化 (oCPM / Cost Cap)： eCPM = Bid_CPA × pCTR × pCVR × 1000<br/>
+          价值优化 (VBO / Min ROAS)： eCPM = (pValue × pCTR × pCVR × 1000) / Target_ROAS
+        </div>
+        <p>每一次用户滑出广告位，全网候选广告都在拼谁的 <code>eCPM</code> 最高！如果因为你的 Signal 链路 EMQ 暴跌或丢单 30%，模型的 <code>pCVR</code> 预估就会系统性偏低 30% → <code>eCPM</code> 竞价打不过对手 → 广告彻底拿不到曝光（掉量）→ 样本更少 → 陷入<strong>死亡螺旋</strong>！</p>
+
+        <h3 id="sec-sim">互动模拟：亲眼看看 Signal 异常如何瞬间击穿 eCPM 与大盘消耗</h3>
+        <div class="sim-box">
+          <div class="sim-controls" id="ecpmTabs">
+            <button class="tab-btn active" data-em="healthy" type="button">✅ 健康双端信号（EMQ 8.5）</button>
+            <button class="tab-btn" data-em="loss35" type="button">📉 纯 Pixel 丢单 35%（Safari ITP）</button>
+            <button class="tab-btn" data-em="outage" type="button">🚨 网关断流 3 小时（pCVR 塌方）</button>
+            <button class="tab-btn" data-em="fakeval" type="button">💣 假金额注入 value=99999（无截断）</button>
+          </div>
+          <div class="ecpm-grid" id="ecpmOut"></div>
+          <div id="ecpmExplain" style="margin-top:14px;padding:12px 15px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border);font-size:0.87rem;color:var(--text-secondary);"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 1 -->
+      <section class="card" id="sec-bidding">
+        <div class="section-header"><span class="section-num">1</span><h2>四大主流出价策略 &amp; 各自对 Signal 的强依赖</h2></div>
+        <div class="grid-4">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">Max Delivery</span>
+            <h4>最大转化出价</h4>
+            <p>花完日预算多拿转化数。依赖信号高覆盖、低延迟；线索客户优化浅层表单时易被算法抓满垃圾表单。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">Cost Cap</span>
+            <h4>成本上限 (目标 CPA)</h4>
+            <p>严控获客成本。一旦信号漏报 25%，模型误以为真实 CPA 超标，立刻踩死刹车导致广告停跑！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">VBO · Highest Value</span>
+            <h4>最高价值优化</h4>
+            <p>不找买得最多的人，找买得最贵的“鲸鱼客户”。极度依赖精确 <code>value</code>、汇率折算与 Winsorization 截断。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">Minimum ROAS</span>
+            <h4>最低 ROAS 出价</h4>
+            <p>严守投产比底线。对高客单/7 日回本的 <strong>Conversion Delay</strong> 最敏感，前期极易因未成熟数据误关计划。</p>
+          </div>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="转化信号喂给在线学习与排序打分闭环">
+            <defs><marker id="mlArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>
+            <rect x="20" y="34" width="190" height="84" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+            <text x="115" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">1. 线上曝光/点击流</text>
+            <text x="115" y="82" text-anchor="middle" font-size="10" fill="#2563eb">用户特征 + 创意特征</text>
+            <text x="115" y="100" text-anchor="middle" font-size="10" fill="#2563eb">初始先标负样本 (Label=0)</text>
+
+            <rect x="260" y="34" width="215" height="84" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8"/>
+            <text x="367" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">2. 正负样本流式 Join</text>
+            <text x="367" y="80" text-anchor="middle" font-size="10" fill="#be123c">← 接收你归因后的转化信号!</text>
+            <text x="367" y="98" text-anchor="middle" font-size="10" fill="#be123c">修正为正样本 (Label=1, value)</text>
+
+            <rect x="525" y="34" width="185" height="84" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="617" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">3. 在线训练 (Online ML)</text>
+            <text x="617" y="82" text-anchor="middle" font-size="10" fill="#6d28d9">实时更新 pCVR / pValue</text>
+            <text x="617" y="100" text-anchor="middle" font-size="10" fill="#6d28d9">做延迟转化校准 (Delay Calib)</text>
+
+            <rect x="758" y="34" width="162" height="84" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="839" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">4. 实时竞价排序</text>
+            <text x="839" y="82" text-anchor="middle" font-size="10" fill="#047857">计算最新 eCPM 抢量</text>
+            <text x="839" y="100" text-anchor="middle" font-size="10" fill="#047857">寻找下一批高潜买家</text>
+
+            <!-- Feedback loop arrow -->
+            <path d="M 839 118 L 839 162 L 115 162 L 115 122" fill="none" stroke="#059669" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#mlArr)"/>
+            <rect x="260" y="182" width="450" height="44" rx="9" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="485" y="209" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">闭环核心：Signal 越快、越准、越完整 → pCVR 越准 → 越能精准买到高 ROI 流量！</text>
+
+            <line x1="210" y1="76" x2="256" y2="76" stroke="#64748b" stroke-width="1.8" marker-end="url(#mlArr)"/>
+            <line x1="475" y1="76" x2="521" y2="76" stroke="#64748b" stroke-width="1.8" marker-end="url(#mlArr)"/>
+            <line x1="710" y1="76" x2="754" y2="76" stroke="#64748b" stroke-width="1.8" marker-end="url(#mlArr)"/>
+          </svg>
+          <div class="diagram-caption">图 1：转化信号喂给在线学习（Online Learning）与实时竞价排序的正负样本反馈闭环</div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="card" id="sec-delay">
+        <div class="section-header"><span class="section-num">2</span><h2>50 转化冷启动 &amp; 延迟转化（Conversion Delay）死亡螺旋</h2></div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">Learning Phase · 50 转化法则</span>
+            <h4>为什么新计划必须尽快攒够 50 个转化？</h4>
+            <p>TikTok 与 Meta 均以约 <strong>50 个转化事件/广告组</strong>作为算法脱离冷启动、进入稳定放量的门槛。转化太深太少（如月签 5 单的 B2B）永远过不了冷启动，必须用高质量 EAPI 补足或退一步优化中层意向事件。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">Conversion Delay · 假负样本陷阱</span>
+            <h4>为什么 EAPI 实时 5 秒回传比 1 小时批跑珍贵十倍？</h4>
+            <p>点击发生后，若转化迟迟不回传，在线训练会把其实已经买单的优质买家先误标为<strong>负样本（Label=0）</strong>！延迟越长，假负样本越多，模型越容易误判降价。</p>
+          </div>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Signal 断流引发的大盘死亡螺旋">
+            <defs><marker id="spArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/></marker></defs>
+            <rect x="20" y="34" width="185" height="72" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8"/>
+            <text x="112" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">1. Signal 断流 3 小时</text>
+            <text x="112" y="84" text-anchor="middle" font-size="10" fill="#be123c">正样本归零，全标 Label=0</text>
+
+            <rect x="248" y="34" width="185" height="72" rx="10" fill="#fff1f2" stroke="#e11d48"/>
+            <text x="340" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">2. pCVR 预估塌方</text>
+            <text x="340" y="84" text-anchor="middle" font-size="10" fill="#be123c">模型误以为素材彻底失效</text>
+
+            <rect x="476" y="34" width="185" height="72" rx="10" fill="#fff1f2" stroke="#e11d48"/>
+            <text x="568" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">3. eCPM 暴跌抢不到量</text>
+            <text x="568" y="84" text-anchor="middle" font-size="10" fill="#be123c">曝光腰斩、广告几乎停跑</text>
+
+            <rect x="704" y="34" width="196" height="72" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="802" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">4. 恢复极慢的死亡螺旋</text>
+            <text x="802" y="84" text-anchor="middle" font-size="10" fill="#b45309">修好后仍因缺量难拿新正样本!</text>
+
+            <line x1="205" y1="70" x2="244" y2="70" stroke="#e11d48" stroke-width="2" marker-end="url(#spArr)"/>
+            <line x1="433" y1="70" x2="472" y2="70" stroke="#e11d48" stroke-width="2" marker-end="url(#spArr)"/>
+            <line x1="661" y1="70" x2="700" y2="70" stroke="#e11d48" stroke-width="2" marker-end="url(#spArr)"/>
+            <path d="M 802 106 L 802 142 L 340 142 L 340 110" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#spArr)"/>
+          </svg>
+          <div class="diagram-caption">图 2：Signal 断流引发的“死亡螺旋”——这就是为什么 Signal 团队的可用性告警通常是全公司最高优先级（P0/P1）</div>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="card" id="sec-stories">
+        <div class="section-header"><span class="section-num">3</span><h2>3 个信号把算法“带偏 / 驯化 / 击穿”的真实故事</h2></div>
+        <div class="grid-3">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">故事 1 · 垃圾表单诅咒</span>
+            <h4>算法极其忠诚地抓了一堆假号</h4>
+            <p>留学机构优化浅层 <code>SubmitForm</code>，算法发现某类闲人点完就填假号最便宜，狂推这类人群——直到改传 CRM 筛过的 <code>QualifiedLead</code> 才扭转乾坤。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">故事 2 · 套利驯化 VBO</span>
+            <h4>用 $0.05 vs $0.85 教会模型挑金矿</h4>
+            <p>搜索套利团队实时通过 EAPI 回传每次关键词点击的动态预估收益，3 天内 VBO 模型自动避开低价词、专捕高价金融/保险搜索意图人群！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">故事 3 · 3 小时断流雪崩</span>
+            <h4>修好网关后，大盘花了 14 小时才缓过来</h4>
+            <p>一次配置失误断流 3 小时，在线训练迅速压低 <code>pCVR</code>；如果没有自动冻结模型训练的熔断机制，恢复后会陷入漫长的爬坡期。</p>
+          </div>
+        </div>
+
+        <h3>3.1 Review 补充：多任务学习（MTL）秘密 &amp; 预算平滑（Pacing）真相</h3>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">MTL · 多任务学习</span>
+            <h4>为什么产品老催客户把全漏斗事件都报齐？</h4>
+            <p>最终 <code>CompletePayment</code> 样本天然极度稀疏，而 <code>ViewContent / AddToCart / InitiateCheckout</code> 样本量是下单的 <strong>10–50 倍</strong>！现代精排模型用 <strong>多任务学习（同时预估 pATC + pIC + pCVR 共享底层表征）</strong>，浅层信号越全，最终下单预估学得越快越准！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">Pacing &amp; 三巨头出价演进</span>
+            <h4>为什么猛加 50% 预算计划会崩？+ 三家对照</h4>
+            <p>投放引擎靠 <strong>PID 预算平滑（Pacing）</strong>匀速花钱，猛调预算会瞬间抬高出价倍率冲进低质流量池甚至触发 Learning Reset。对照：TikTok <strong>VBO/Smart+</strong> × Meta <strong>Value Opt/ASC</strong> × Google <strong>Smart Bidding tROAS + Conversion Value Rules</strong>。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header"><span class="section-num">4</span><h2>回公司对照自查清单（6 个算法衔接问题）</h2></div>
+        <div class="checklist-header">
+          <p style="margin:0;">搞清这 6 个问题，评审需求时你一眼就能判断“我的改动会不会把算法模型搞炸”：</p>
+          <span class="check-progress" id="checkProgress">已完成 0 / 6</span>
+        </div>
+        <div class="checklist" id="checklist">
+          <label class="check-item" data-id="m7_1"><input type="checkbox" /><div><span class="check-title">1. 查清 Signal 吐给算法在线样本流的延迟 SLA 与告警阈值</span><span class="check-desc">端到端延迟超过多少秒/分钟会影响在线学习并触发告警？</span></div></label>
+          <label class="check-item" data-id="m7_2"><input type="checkbox" /><div><span class="check-title">2. 确认 VBO 异常大额 <code>value</code> 截断归 Signal 做还是算法特征侧做</span><span class="check-desc">避免出现“两边都以为对方做了截断”导致假金额直接炸穿 VBO 模型。</span></div></label>
+          <label class="check-item" data-id="m7_3"><input type="checkbox" /><div><span class="check-title">3. 核查 LDU / GDPR 拒签转化在算法训练流里的剔除机制</span><span class="check-desc">确认合规受限信号绝不会流入个性化定向模型训练集。</span></div></label>
+          <label class="check-item" data-id="m7_4"><input type="checkbox" /><div><span class="check-title">4. 了解大面积 Signal 异常断流时，算法侧是否有自动“冻结训练”熔断开关</span><span class="check-desc">明确跨团队应急止血流程，防止断流把模型带进死亡螺旋。</span></div></label>
+          <label class="check-item" data-id="m7_5"><input type="checkbox" /><div><span class="check-title">5. 理解为什么标准事件 / Custom Conversion 能跨户迁移模型先验，而 Custom Event 不行</span><span class="check-desc">结合算法侧标准事件特征体系，理解产品为何限制自定义事件直接出价。</span></div></label>
+          <label class="check-item" data-id="m7_6"><input type="checkbox" /><div><span class="check-title">6. 确认大促过载降级时是否优先保 <code>CompletePayment</code> 等核心优化事件</span><span class="check-desc">核查网关/后处理有没有按事件优先级做分级保障而非一刀切丢弃。</span></div></label>
+        </div>
+      </section>
+
+      <footer>海外效果广告 Signal 全链路学习系列 · 模块 7：转化信号如何驱动广告算法与出价优化 · 下一站：模块 8 广告报表、受众反哺与商品目录</footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const progressBar = document.getElementById('progressBar');
+      function updateProgress() {
+        const s = window.scrollY || document.documentElement.scrollTop;
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = (h > 0 ? Math.min(100, (s / h) * 100) : 0) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true }); updateProgress();
+
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncThemeBtn() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next); localStorage.setItem('em_notes_theme', next); syncThemeBtn();
+      });
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks.map(function (l) { return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) }; }).filter(function (x) { return x.el; });
+      function updateToc() {
+        const y = window.scrollY + 120; let cur = sections[0];
+        for (let i = 0; i < sections.length; i++) { if (sections[i].el.offsetTop <= y) cur = sections[i]; }
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (cur) cur.link.classList.add('active');
+      }
+      window.addEventListener('scroll', updateToc, { passive: true }); updateToc();
+
+      // eCPM Impact Simulator (Bid=$25, pCTR=2.0%, True CVR=4.0% -> Healthy eCPM = 25*0.02*0.04*1000 = $20.00)
+      const ecpmData = {
+        healthy: {
+          cards: [
+            { label: '模型预估 pCVR', val: '4.00%', color: '#059669', sub: '与真实 CVR 精准对齐' },
+            { label: '竞价 eCPM', val: '$20.00', color: '#059669', sub: 'Bid $25 × pCTR 2% × pCVR 4%' },
+            { label: '投放与大盘状态', val: '健康放量', color: '#059669', sub: '稳过 50 转化冷启动，消耗稳定' }
+          ],
+          explain: '<strong>✅ 理想闭环：</strong>双端上报 + 高 EMQ 把几乎所有转化都实时喂回模型，<code>pCVR</code> 校准精确，广告以极具竞争力的 $20.00 eCPM 持续拿下高潜买家！'
+        },
+        loss35: {
+          cards: [
+            { label: '模型预估 pCVR', val: '2.60%', color: '#d97706', sub: '因漏报 35% 被系统性低估!' },
+            { label: '竞价 eCPM', val: '$13.00', color: '#e11d48', sub: '瞬间暴跌 35%，竞价惨败' },
+            { label: '投放与大盘状态', val: '严重掉量', color: '#e11d48', sub: 'Cost Cap 误判超成本直接刹车' }
+          ],
+          explain: '<strong>📉 信号衰减直接打掉收入：</strong>广告主其实照样在出单，但 Safari ITP/AdBlocker 丢了 35% 转化信号，模型误以为转化率只有 2.6%，eCPM 从 $20 跌到 $13 抢不到曝光，广告主以为 TikTok 跑不动量而撤预算！'
+        },
+        outage: {
+          cards: [
+            { label: '模型预估 pCVR', val: '0.45%', color: '#e11d48', sub: '3h 全标负样本引发模型塌方' },
+            { label: '竞价 eCPM', val: '$2.25', color: '#e11d48', sub: '彻底失去竞价能力' },
+            { label: '投放与大盘状态', val: 'P0 死亡螺旋', color: '#e11d48', sub: '修好后仍需十余小时爬坡恢复' }
+          ],
+          explain: '<strong>🚨 为什么 Signal 断流是 P0 大事故：</strong>在线学习在 3 小时内把海量点击全标为 <code>Label=0</code>，<code>pCVR</code> 断崖式下调。哪怕修复网关，广告也因 eCPM 过低拿不到新流量，陷入恶性循环！'
+        },
+        fakeval: {
+          cards: [
+            { label: 'VBO 预估 pValue', val: '$4,850', color: '#e11d48', sub: '被单笔 $99,999 假金额带疯!' },
+            { label: '虚高失真 eCPM', val: '$194.00', color: '#d97706', sub: '疯狂高价瞎买全网流量!' },
+            { label: '投放与大盘状态', val: '预算瞬间烧穿', color: '#e11d48', sub: '广告主亏惨投诉 + 模型梯度爆炸' }
+          ],
+          explain: '<strong>💣 为什么后处理必须做 Winsorization 极值截断：</strong>一单未拦截的 $99,999 测试单或币种错误，会让 VBO 模型的 <code>pValue</code> 飙升几十倍，算法瞬间疯狂高价抢垃圾流量把广告主日预算 10 分钟烧光！'
+        }
+      };
+
+      const eBtns = Array.from(document.querySelectorAll('#ecpmTabs .tab-btn'));
+      const eOut = document.getElementById('ecpmOut');
+      const eExp = document.getElementById('ecpmExplain');
+      function renderEcpm(k) {
+        const d = ecpmData[k]; if (!d) return;
+        eOut.innerHTML = d.cards.map(function (c) {
+          return '<div class="ecpm-card"><div style="font-size:0.83rem;font-weight:700;color:var(--text-muted);">' + c.label + '</div><div class="ecpm-num" style="color:' + c.color + ';">' + c.val + '</div><div style="font-size:0.78rem;color:var(--text-secondary);">' + c.sub + '</div></div>';
+        }).join('');
+        eExp.innerHTML = d.explain;
+      }
+      eBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          eBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          renderEcpm(b.getAttribute('data-em'));
+        });
+      });
+      renderEcpm('healthy');
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod7_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id'); const inp = item.querySelector('input'); const c = Boolean(savedState[id]);
+          inp.checked = c; item.classList.toggle('checked', c); if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id'); const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {} syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+  <script src="./adtech-fun.js"></script>
+</body>
+</html>

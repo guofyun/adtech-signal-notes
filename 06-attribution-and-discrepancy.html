@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 6：归因系统（Attribution）与跨平台“罗生门” | Signal 体系</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --bg-elevated: #ffffff; --bg-subtle: #eef2f9;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --primary: #4f46e5; --primary-soft: #eef2ff; --primary-border: #c7d2fe;
+      --blue: #2563eb; --blue-soft: #eff6ff;
+      --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb;
+      --rose: #e11d48; --rose-soft: #fff1f2;
+      --emerald: #059669; --emerald-soft: #ecfdf5;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px; --radius-sm: 10px;
+      --svg-bg: #ffffff; --svg-box: #f8fafc; --svg-stroke: #cbd5e1; --svg-text: #0f172a; --svg-sub: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #090e1a; --bg-elevated: #111827; --bg-subtle: #1e293b;
+      --text: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --border: #1f2937; --border-strong: #334155;
+      --primary: #818cf8; --primary-soft: rgba(99, 102, 241, 0.16); --primary-border: rgba(129, 140, 248, 0.36);
+      --blue: #60a5fa; --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf; --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24; --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #fb7185; --rose-soft: rgba(244, 63, 94, 0.14);
+      --emerald: #34d399; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a; --svg-box: #1e293b; --svg-stroke: #334155; --svg-text: #f1f5f9; --svg-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; transition: background 0.25s ease, color 0.25s ease; }
+    .progress-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0%; background: linear-gradient(90deg, #4f46e5, #2563eb, #0d9488); z-index: 1000; transition: width 0.08s linear; }
+    .topbar { position: sticky; top: 0; z-index: 900; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge { background: linear-gradient(135deg, #4f46e5, #2563eb); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text); padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sidebar { position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm); max-height: calc(100vh - 96px); overflow-y: auto; }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-link.active { background: var(--primary-soft); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 50%, #1d4ed8 100%); color: #f8fafc; border-radius: 20px; padding: 36px 38px; position: relative; overflow: hidden; box-shadow: var(--shadow-md); }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0; }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    h3 { margin: 22px 0 10px; font-size: 1.08rem; color: var(--text); }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--primary); padding: 2px 6px; border-radius: 6px; }
+    .callout { border-radius: var(--radius-sm); padding: 16px 18px; margin: 16px 0; border-left: 4px solid var(--primary); background: var(--primary-soft); }
+    .callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout-title { font-weight: 700; font-size: 0.93rem; color: var(--text); margin-bottom: 6px; }
+    .callout p:last-child { margin-bottom: 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-indigo { background: var(--primary-soft); color: var(--primary); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); padding: 7px 13px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .rashomon-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .r-box { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 13px; text-align: center; }
+    .r-num { font-size: 1.55rem; font-weight: 900; margin: 6px 0 4px; }
+    .r-day { font-size: 0.76rem; color: var(--text-muted); }
+    .r-why { font-size: 0.78rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.45; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 680px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .checklist-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .check-progress { font-size: 0.84rem; font-weight: 700; color: var(--emerald); background: var(--emerald-soft); padding: 4px 12px; border-radius: 999px; }
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .check-item { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+    .check-item.checked { background: var(--emerald-soft); border-color: color-mix(in srgb, var(--emerald) 45%, transparent); }
+    .check-item input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+    .check-item.checked .check-title { text-decoration: line-through; opacity: 0.76; }
+    .check-title { font-weight: 700; font-size: 0.92rem; color: var(--text); display: block; margin-bottom: 3px; }
+    .check-desc { font-size: 0.84rem; color: var(--text-secondary); display: block; }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; max-height: none; } .grid-3, .rashomon-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .hero { padding: 24px 20px; } section.card { padding: 20px 18px; } .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge">模块 6 / 11 · 阶段三下游</span><span>归因系统（Attribution）与跨平台“罗生门”</span></div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./05-upstream-ecosystem-integrations.html">← 模块 5</a>
+        <a class="btn-pill" href="./07-ads-ranking-and-optimization.html">模块 7 →</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link active" href="#sec-types">0. 归因三触点：CTA / EVTA / VTA</a></li>
+        <li><a class="toc-link" href="#sec-rashomon">1. 跨平台“罗生门”五大真相</a></li>
+        <li><a class="toc-link" href="#sec-sim">↳ 互动：五套后台对账模拟器</a></li>
+        <li><a class="toc-link" href="#sec-trifecta">2. 现代衡量“铁三角”：Lift &amp; MMM</a></li>
+        <li><a class="toc-link" href="#sec-engine">3. 研发视角：归因引擎时空 Join</a></li>
+        <li><a class="toc-link" href="#sec-checklist">4. 回公司对照自查清单（6 问）</a></li>
+      </ul>
+      <div class="toc-meta"><div>⚖️ 阶段三：紧邻下游</div><div>🎯 看懂信号如何记功与对账</div><div>⚡ 3 张高清 SVG · 罗生门模拟器</div></div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段三（紧邻下游）· 模块 6</div>
+        <h1>模块 6：归因系统（Attribution）与跨平台“罗生门”</h1>
+        <p class="hero-lead">
+          你后处理炼出的是一笔“标准无名订单”，而下游<strong>归因系统</strong>是广告界的“功劳簿大法官”。本篇彻底讲清 <strong>CTA / EVTA / VTA</strong>、为什么 TikTok + Meta + Google 加起来永远大于 Shopify 仓库实发数、<strong>点击时间 vs 转化时间</strong>错位、现代衡量铁三角（Lift &amp; MMM），以及归因引擎如何强依赖你的 Signal 信号！
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">CTA / EVTA (≥6s) / VTA</span>
+          <span class="hero-tag">Click Time vs Conversion Time</span>
+          <span class="hero-tag">Incrementality Lift &amp; MMM</span>
+          <span class="hero-tag">Touchpoint Index 时空 Join</span>
+        </div>
+      </section>
+
+      <!-- SECTION 0 -->
+      <section class="card" id="sec-types">
+        <div class="section-header"><span class="section-num">0</span><h2>广告界的“功劳簿大法官”：CTA、EVTA 与 VTA</h2></div>
+        <div class="grid-3">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">CTA · 点击归因</span>
+            <h4>Click-Through Attribution</h4>
+            <p>用户<strong>点击</strong>广告并在窗口内（1d / 7d / 14d / 28d）转化。确定性最强，常靠 <code>ttclid</code> 直接锁定或 <code>user_id</code> 回溯。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-indigo">EVTA · TikTok 特色</span>
+            <h4>Engaged View-Through (≥6s)</h4>
+            <p>没点击，但<strong>专注观看视频广告 ≥ 6 秒</strong>后在窗口内转化！精准捕获短视频“先种草、后搜索买单”的真实影响力。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">VTA · 曝光归因</span>
+            <h4>View-Through Attribution</h4>
+            <p>仅看到广告曝光（未点），在短窗口（通常 1 天）内经其他渠道进站买单。强依赖高 EMQ 匹配到内部 <code>user_id</code>。</p>
+          </div>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="归因引擎时空 Join 工作原理图">
+            <defs><marker id="atArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>
+            <rect x="20" y="24" width="225" height="86" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+            <text x="132" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">你吐出的标准转化信号</text>
+            <text x="132" y="70" text-anchor="middle" font-size="10" fill="#2563eb">user_id / ttclid / event_time</text>
+            <text x="132" y="88" text-anchor="middle" font-size="10" fill="#2563eb">pixel_id / CompletePayment / $120</text>
+
+            <rect x="20" y="138" width="225" height="88" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="132" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">历史广告触点索引 (KV/宽表)</text>
+            <text x="132" y="184" text-anchor="middle" font-size="10" fill="#b45309">按 user_id / ttclid 倒排索引</text>
+            <text x="132" y="202" text-anchor="middle" font-size="10" fill="#b45309">存近 28d 点击 + 7d 观看 + 1d 曝光</text>
+
+            <rect x="305" y="48" width="320" height="154" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+            <text x="465" y="78" text-anchor="middle" font-size="13" font-weight="800" fill="#312e81">归因裁决引擎 (Attribution Join)</text>
+            <text x="465" y="102" text-anchor="middle" font-size="10.2" fill="#4338ca">1. 校验 BC 授权：广告户是否有权用该 Pixel</text>
+            <text x="465" y="122" text-anchor="middle" font-size="10.2" fill="#4338ca">2. 时间窗过滤：touch_time ≤ event_time ≤ +Window</text>
+            <text x="465" y="142" text-anchor="middle" font-size="10.2" fill="#4338ca">3. 优先级裁决：CTA 点击 &gt; EVTA 观看 &gt; VTA 曝光</text>
+            <text x="465" y="162" text-anchor="middle" font-size="10.2" fill="#4338ca">4. 同级按最近一次互动 (Last-Touch) 胜出</text>
+            <text x="465" y="186" text-anchor="middle" font-size="9.8" font-weight="700" fill="#be123c">⚠️ 若 Signal 丢匹配键或时钟跑偏 → 沦为未归因!</text>
+
+            <rect x="690" y="34" width="230" height="76" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="805" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">→ Ads Manager 报表/Overview</text>
+            <text x="805" y="80" text-anchor="middle" font-size="10" fill="#047857">记回“点击/互动当天”算 Cohort ROAS</text>
+
+            <rect x="690" y="138" width="230" height="76" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="805" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">→ 算法正样本回流 (模块 7)</text>
+            <text x="805" y="184" text-anchor="middle" font-size="10" fill="#0f766e">告诉 oCPM/VBO 刚才那次投放赚到了!</text>
+
+            <path d="M 245 67 L 275 67 L 275 105 L 301 105" fill="none" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#atArr)"/>
+            <path d="M 245 182 L 275 182 L 275 148 L 301 148" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#atArr)"/>
+            <path d="M 625 102 L 660 102 L 660 72 L 686 72" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#atArr)"/>
+            <path d="M 625 150 L 660 150 L 660 176 L 686 176" fill="none" stroke="#0d9488" stroke-width="1.8" marker-end="url(#atArr)"/>
+          </svg>
+          <div class="diagram-caption">图 1：归因引擎核心架构——拿着你的标准化转化流，与历史 28 天广告点击/曝光倒排索引做时空 Join 与 BC 权限裁决</div>
+        </div>
+      </section>
+
+      <!-- SECTION 1: RASHOMON -->
+      <section class="card" id="sec-rashomon">
+        <div class="section-header"><span class="section-num">1</span><h2>为什么 TikTok、Meta、Google、GA4 与 Shopify 永远对不上？</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>罗生门根因</th><th>TikTok / Meta Ads Manager</th><th>GA4 / Shopify 后台</th><th>表观冲击</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. 日期归属口径</strong></td><td><strong>互动/点击时间</strong>：周一点击、周四下单，记回周一 Cohort！</td><td><strong>转化时间</strong>：周四下单死死记在周四。</td><td>按天对账永远错位；历史天数字还会随回溯补录继续涨。</td></tr>
+              <tr><td><strong>2. 曝光种草盲区</strong></td><td>计入 CTA + <strong>EVTA (≥6s) + VTA</strong>。</td><td>默认 <strong>Last-Non-Direct Click</strong>，看不见纯曝光种草。</td><td>看 TikTok 种草 → 搜 Google 买单 → GA4 把 100% 功劳全记给 Google！</td></tr>
+              <tr><td><strong>3. 围墙花园抢功</strong></td><td>各自只认自家触点，互不相通。</td><td>全站唯一订单（1 单就是 1 单）。</td><td>三巨头归因之和（3,000）常是仓库实发（1,400）的 2 倍！</td></tr>
+              <tr><td><strong>4. 隐私与拦截差</strong></td><td>有 <strong>EAPI (S2S) + 强 PII 跨设备图谱</strong>。</td><td>GA4 强依赖前端 Cookie，常漏报 <strong>18%–35%</strong>。</td><td>GA4 严重低估移动短视频渠道；丢 UTM 全沦为 Direct。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-sim">互动模拟：跨平台“罗生门”五后台对账演示</h3>
+        <div class="sim-box">
+          <div class="sim-controls" id="journeyTabs">
+            <button class="tab-btn active" data-j="j1" type="button">路径 A：周一刷 TikTok 看 8s → 周二点 Meta → 周三搜 Google 买单</button>
+            <button class="tab-btn" data-j="j2" type="button">路径 B：周一 iPhone 点 TikTok → 周四 MacBook 输网址买单（开 EAPI）</button>
+            <button class="tab-btn" data-j="j3" type="button">路径 C：周一点 TikTok 立刻下单（但浏览器装了 AdBlocker）</button>
+          </div>
+          <div id="journeyDesc" style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:8px;"></div>
+          <div class="rashomon-grid" id="rashomonOut"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: TRIFECTA -->
+      <section class="card" id="sec-trifecta">
+        <div class="section-header"><span class="section-num">2</span><h2>行业终局解法：现代广告衡量“铁三角”</h2></div>
+        <p>任何单平台归因都只回答<strong>相关性（Credit）</strong>而非<strong>因果增量（Causality）</strong>。大品牌不再迷信“唯一准确数字”，而是组合使用三把尺子：</p>
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="现代广告衡量铁三角">
+            <rect x="20" y="20" width="275" height="190" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="157" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">① 平台归因 + Google DDA</text>
+            <text x="157" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">管“每天怎么优化”（战术级）</text>
+            <text x="157" y="102" text-anchor="middle" font-size="10" fill="#475569">• 实时、细到每条视频/广告组</text>
+            <text x="157" y="122" text-anchor="middle" font-size="10" fill="#475569">• 直接喂给 oCPM/VBO 出价算法</text>
+            <text x="157" y="142" text-anchor="middle" font-size="10" fill="#be123c">• 局限：含自归因泡沫、非纯因果</text>
+            <text x="157" y="176" text-anchor="middle" font-size="10" font-weight="700" fill="#1e3a8a">角色：日常方向盘</text>
+
+            <rect x="322" y="20" width="275" height="190" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="459" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">② 增量实验 (Lift / Geo-Test)</text>
+            <text x="459" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">管“有没有真效果”（因果真相）</text>
+            <text x="459" y="102" text-anchor="middle" font-size="10" fill="#475569">• 随机分实验组 vs 不看广告对照组</text>
+            <text x="459" y="122" text-anchor="middle" font-size="10" fill="#475569">• 回答“不投你这单会不会照买”</text>
+            <text x="459" y="142" text-anchor="middle" font-size="10" fill="#b45309">• 局限：成本高、需大预算与周期</text>
+            <text x="459" y="176" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">角色：定期校准尺</text>
+
+            <rect x="624" y="20" width="275" height="190" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+            <text x="761" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#312e81">③ MMM 营销组合模型</text>
+            <text x="761" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4f46e5">管“季度预算怎么分”（战略级）</text>
+            <text x="761" y="102" text-anchor="middle" font-size="10" fill="#475569">• Google Meridian / Meta Robyn</text>
+            <text x="761" y="122" text-anchor="middle" font-size="10" fill="#475569">• 零 Cookie 依赖，算饱和边际曲线</text>
+            <text x="761" y="142" text-anchor="middle" font-size="10" fill="#b45309">• 局限：看历史宏观、无创意颗粒度</text>
+            <text x="761" y="176" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">角色：CFO 预算罗盘</text>
+          </svg>
+          <div class="diagram-caption">图 2：现代海外效果广告衡量“铁三角”——用 MMM 定大盘预算、用 Lift 实验定期校准、用平台归因驱动日常算法投放</div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: BACKEND IMPACT -->
+      <section class="card" id="sec-engine">
+        <div class="section-header"><span class="section-num">3</span><h2>研发视角：你的 Signal 改动如何直接击穿或拯救下游归因？</h2></div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">致命依赖 1 · 时间戳偏斜</span>
+            <h4>“转化早于点击”直接判非法</h4>
+            <p>若 Signal 侧没拦住广告主本地时区错当 UTC 或时钟跑快，导致 <code>event_time &lt; click_time</code> 超出时钟容忍窗，归因引擎会直接丢弃！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">致命依赖 2 · 匹配键与去重</span>
+            <h4>EMQ 跌 30% = 归因少一半</h4>
+            <p>如果后处理 Identity Graph 降级或 Bad Hash 污染，归因连倒排索引 Key 都查不到；若去重漏放 2 条，归因引擎就会忠实多算 1 单。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-indigo">致命依赖 3 · BC 授权校验</span>
+            <h4>防跨客户“张冠李戴”乱归因</h4>
+            <p>归因引擎 Join 广告点击与 Pixel 转化时，必须核验点击所属 Ad Account 拥有该 Pixel 的 BC 授权，授权缓存不同步会瞬间导致归因归零。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">致命依赖 4 · Cohort 回溯刷新</span>
+            <h4>为何昨天报表今天看又涨了？</h4>
+            <p>因为周四的 EAPI 延迟转化被归因回周一点击当天，下游 OLAP 报表必须支持对过去 7–28 天历史分区做增量刷新（Upsert）。</p>
+          </div>
+        </div>
+
+        <h3>3.1 Review 补充：4 个真实归因纠纷故事 &amp; 归因引擎深水挑战</h3>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">故事 1 · 品牌搜索“收割机”效应</span>
+            <h4>关掉 TikTok 后，Google 品牌词销量暴跌 40%</h4>
+            <p>CFO 见 GA4 里 Google 品牌词 ROAS 高达 8、TikTok 仅 1.2，一怒关停 TikTok；两周后全站销量和 Google 搜索量同步腰斩——全是 TikTok 种草带来的主动搜索，GA4 Last-Click 把功劳全算给了最后收口！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">故事 2 · Click Flooding 归因劫持作弊</span>
+            <h4>狂刷假点击“截胡”自然流量功劳</h4>
+            <p>灰产渠道在后台悄悄发海量假点击塞满触点索引，坐等用户自然买单后抢走 Last-Touch 归因——归因引擎必须联动反作弊拦截异常 CTIT（点击到转化间隔）与高频刷点击。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">故事 3 · Web vs App 的中立裁判差异</span>
+            <h4>为什么 App 有 MMP，而 Web 罗生门更惨？</h4>
+            <p>App 广告有 <strong>MMP（AppsFlyer / Adjust）</strong>当第三方中立裁判统一去重；Web 端缺乏全行业统一的跨平台去重裁判，只能靠 Incrementality Lift 实验与 MMM 定期校准。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-indigo">后端深水挑战 · 冷热分层与撤回重算</span>
+            <h4>28 天触点索引 + Late Arrival Retraction</h4>
+            <p>近 24h 热触点放 SSD KV、2–28 天冷触点压缩分层；当迟到高优触点推翻历史归因时，需向下游报表发 <code>-1 / +1</code> 修正流水（Retraction）并加幂等防重锁！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header"><span class="section-num">4</span><h2>回公司对照自查清单（6 个下游归因衔接问题）</h2></div>
+        <div class="checklist-header">
+          <p style="margin:0;">找下游归因侧文档或接口人核对这 6 个契约问题，立刻消除“下游黑盒感”：</p>
+          <span class="check-progress" id="checkProgress">已完成 0 / 6</span>
+        </div>
+        <div class="checklist" id="checklist">
+          <label class="check-item" data-id="m6_1"><input type="checkbox" /><div><span class="check-title">1. 确认归因引擎消费我后处理吐出的精确 MQ Topic 与必填字段</span><span class="check-desc">重点核对 <code>ttclid</code>、<code>user_id</code>、<code>event_time</code>、<code>dedup_status</code> 的字段契约。</span></div></label>
+          <label class="check-item" data-id="m6_2"><input type="checkbox" /><div><span class="check-title">2. 搞清 5 分钟合并补丁（Enrichment Update）是否支持二次重归因</span><span class="check-desc">如果 Pixel 先到没匹配上、3 秒后 EAPI 补来邮箱，归因引擎会补归因吗？</span></div></label>
+          <label class="check-item" data-id="m6_3"><input type="checkbox" /><div><span class="check-title">3. 核查线上 Web 转化默认的 CTA / EVTA / VTA 窗口与裁决优先级</span><span class="check-desc">清楚默认窗口长度以及同时命中点击和曝光时的胜出规则。</span></div></label>
+          <label class="check-item" data-id="m6_4"><input type="checkbox" /><div><span class="check-title">4. 了解归因侧对 <code>event_time &lt; click_time</code> 的时钟偏斜容忍阈值</span><span class="check-desc">客户服务器时间慢几秒时，归因是直接丢弃还是有一定容错窗口？</span></div></label>
+          <label class="check-item" data-id="m6_5"><input type="checkbox" /><div><span class="check-title">5. 确认归因侧如何校验 Ad Account 与 Pixel 之间的 BC 授权关系</span><span class="check-desc">了解 BC 刚授权/解绑后，归因侧权限缓存的生效延迟。</span></div></label>
+          <label class="check-item" data-id="m6_6"><input type="checkbox" /><div><span class="check-title">6. 掌握“EM 有 1000 单但 Ads Manager 只有 10 单”的跨团队定界路径</span><span class="check-desc">学会区分是 Signal 匹配率/去重问题，还是归因窗口/授权/自然流量占比问题。</span></div></label>
+        </div>
+      </section>
+
+      <footer>海外效果广告 Signal 全链路学习系列 · 模块 6：归因系统与跨平台罗生门 · 下一站：模块 7 转化信号如何驱动广告算法与出价优化</footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const progressBar = document.getElementById('progressBar');
+      function updateProgress() {
+        const s = window.scrollY || document.documentElement.scrollTop;
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = (h > 0 ? Math.min(100, (s / h) * 100) : 0) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true }); updateProgress();
+
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncThemeBtn() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next); localStorage.setItem('em_notes_theme', next); syncThemeBtn();
+      });
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks.map(function (l) { return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) }; }).filter(function (x) { return x.el; });
+      function updateToc() {
+        const y = window.scrollY + 120; let cur = sections[0];
+        for (let i = 0; i < sections.length; i++) { if (sections[i].el.offsetTop <= y) cur = sections[i]; }
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (cur) cur.link.classList.add('active');
+      }
+      window.addEventListener('scroll', updateToc, { passive: true }); updateToc();
+
+      // Rashomon Simulator
+      const journeys = {
+        j1: {
+          desc: '<strong>真实旅程：</strong>同一位买家周一在 TikTok 看广告 8 秒未点 → 周二点 Meta 广告未买 → 周三 Google 搜品牌词点搜索广告下单 <strong>1 单</strong>！看看 5 套后台各自怎么记账（加总竟高达 3 单！）：',
+          boxes: [
+            { name: 'Shopify 仓库', num: '1 单', color: '#059669', day: '记在：周三', why: '全站唯一真实成交，客观真值基准。' },
+            { name: 'TikTok Ads', num: '1 单', color: '#4f46e5', day: '记在：周一', why: '命中 EVTA (观看≥6s) 归因窗口，按互动日记回周一！' },
+            { name: 'Meta Ads', num: '1 单', color: '#2563eb', day: '记在：周二', why: '命中 7d CTA 点击归因，记自己 1 功！' },
+            { name: 'Google Ads', num: '1 单', color: '#d97706', day: '记在：周三', why: '品牌搜索最后点击成交，也记自己 1 功！' },
+            { name: 'GA4 默认报表', num: 'TikTok=0', color: '#e11d48', day: '记在：周三', why: 'Last-Non-Direct Click 全算给 Google Search，完全看不见 TikTok 种草！' }
+          ]
+        },
+        j2: {
+          desc: '<strong>真实旅程：</strong>买家周一用 iPhone 点 TikTok 广告浏览 → 周四晚上用 MacBook 直接输官网域名买单 <strong>1 单</strong>（广告主开了 EAPI 回传哈希邮箱）：',
+          boxes: [
+            { name: 'Shopify 仓库', num: '1 单', color: '#059669', day: '记在：周四', why: '周四实际收款发货 1 单。' },
+            { name: 'TikTok Ads', num: '1 单', color: '#4f46e5', day: '记在：周一', why: 'EAPI 邮箱命中 Identity Graph 跨设备连回周一手机点击！周一报表周四晚突然 +1！' },
+            { name: 'Meta Ads', num: '0 单', color: '#64748b', day: '—', why: '未触达该用户。' },
+            { name: 'Google Ads', num: '0 单', color: '#64748b', day: '—', why: '未触达该用户。' },
+            { name: 'GA4 默认报表', num: 'Direct=1', color: '#e11d48', day: '记在：周四', why: '跨设备无 Cookie 连接，GA4 把这单全算成了“直接访问 Direct”！' }
+          ]
+        },
+        j3: {
+          desc: '<strong>真实旅程：</strong>买家周一在装了 AdBlocker 的桌面浏览器点 TikTok 广告立刻下单 <strong>1 单</strong>（广告主开了 EAPI + 透传了 ttclid）：',
+          boxes: [
+            { name: 'Shopify 仓库', num: '1 单', color: '#059669', day: '记在：周一', why: '真实成交 1 单。' },
+            { name: 'TikTok Ads', num: '1 单', color: '#4f46e5', day: '记在：周一', why: 'Pixel 被拦，但服务端 EAPI 绕过拦截成功送达并靠 ttclid 精准归因！' },
+            { name: 'Meta Ads', num: '0 单', color: '#64748b', day: '—', why: '未触达。' },
+            { name: 'Google Ads', num: '0 单', color: '#64748b', day: '—', why: '未触达。' },
+            { name: 'GA4 默认报表', num: '0 单!', color: '#e11d48', day: '彻底漏报', why: 'AdBlocker 把 GA4 前端脚本一起封杀了，GA4 甚至不知道卖了这单！' }
+          ]
+        }
+      };
+
+      const jBtns = Array.from(document.querySelectorAll('#journeyTabs .tab-btn'));
+      const jDesc = document.getElementById('journeyDesc');
+      const rOut = document.getElementById('rashomonOut');
+      function renderJourney(k) {
+        const j = journeys[k]; if (!j) return;
+        jDesc.innerHTML = j.desc;
+        rOut.innerHTML = j.boxes.map(function (b) {
+          return '<div class="r-box"><div style="font-weight:700;font-size:0.84rem;">' + b.name + '</div><div class="r-num" style="color:' + b.color + ';">' + b.num + '</div><div class="r-day">' + b.day + '</div><div class="r-why">' + b.why + '</div></div>';
+        }).join('');
+      }
+      jBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          jBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          renderJourney(b.getAttribute('data-j'));
+        });
+      });
+      renderJourney('j1');
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod6_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id'); const inp = item.querySelector('input'); const c = Boolean(savedState[id]);
+          inp.checked = c; item.classList.toggle('checked', c); if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id'); const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {} syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+  <script src="./adtech-fun.js"></script>
+</body>
+</html>

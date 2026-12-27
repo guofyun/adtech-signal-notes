@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 8：广告报表、受众反哺与商品目录（VSA / Catalog）| Signal 体系</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --bg-elevated: #ffffff; --bg-subtle: #eef2f9;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --primary: #0284c7; --primary-soft: #f0f9ff; --primary-border: #bae6fd;
+      --blue: #2563eb; --blue-soft: #eff6ff;
+      --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb;
+      --violet: #7c3aed; --violet-soft: #f5f3ff;
+      --rose: #e11d48; --rose-soft: #fff1f2;
+      --emerald: #059669; --emerald-soft: #ecfdf5;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px; --radius-sm: 10px;
+      --svg-bg: #ffffff; --svg-box: #f8fafc; --svg-stroke: #cbd5e1; --svg-text: #0f172a; --svg-sub: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #090e1a; --bg-elevated: #111827; --bg-subtle: #1e293b;
+      --text: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --border: #1f2937; --border-strong: #334155;
+      --primary: #38bdf8; --primary-soft: rgba(14, 165, 233, 0.15); --primary-border: rgba(56, 189, 248, 0.35);
+      --blue: #60a5fa; --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf; --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24; --amber-soft: rgba(245, 158, 11, 0.14);
+      --violet: #a78bfa; --violet-soft: rgba(139, 92, 246, 0.15);
+      --rose: #fb7185; --rose-soft: rgba(244, 63, 94, 0.14);
+      --emerald: #34d399; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a; --svg-box: #1e293b; --svg-stroke: #334155; --svg-text: #f1f5f9; --svg-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; transition: background 0.25s ease, color 0.25s ease; }
+    .progress-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0%; background: linear-gradient(90deg, #0284c7, #0d9488, #7c3aed); z-index: 1000; transition: width 0.08s linear; }
+    .topbar { position: sticky; top: 0; z-index: 900; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge { background: linear-gradient(135deg, #0284c7, #0d9488); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text); padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sidebar { position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm); max-height: calc(100vh - 96px); overflow-y: auto; }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-link.active { background: var(--primary-soft); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0f766e 100%); color: #f8fafc; border-radius: 20px; padding: 36px 38px; box-shadow: var(--shadow-md); }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0; }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    h3 { margin: 22px 0 10px; font-size: 1.08rem; color: var(--text); }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--blue); padding: 2px 6px; border-radius: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-sky { background: var(--primary-soft); color: var(--primary); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .roas-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; align-items: start; }
+    .toggle-list { display: flex; flex-direction: column; gap: 10px; }
+    .toggle-chip { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-elevated); cursor: pointer; font-size: 0.86rem; }
+    .toggle-chip input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpi-box { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+    .kpi-val { font-size: 1.6rem; font-weight: 900; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 680px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .checklist-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .check-progress { font-size: 0.84rem; font-weight: 700; color: var(--emerald); background: var(--emerald-soft); padding: 4px 12px; border-radius: 999px; }
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .check-item { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+    .check-item.checked { background: var(--emerald-soft); border-color: color-mix(in srgb, var(--emerald) 45%, transparent); }
+    .check-item input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+    .check-item.checked .check-title { text-decoration: line-through; opacity: 0.76; }
+    .check-title { font-weight: 700; font-size: 0.92rem; color: var(--text); display: block; margin-bottom: 3px; }
+    .check-desc { font-size: 0.84rem; color: var(--text-secondary); display: block; }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; max-height: none; } .grid-3, .roas-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .hero { padding: 24px 20px; } section.card { padding: 20px 18px; } .grid-2, .kpi-grid { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge">模块 8 / 11 · 阶段三收官</span><span>广告报表、受众反哺与商品目录（VSA / Catalog）</span></div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./07-ads-ranking-and-optimization.html">← 模块 7</a>
+        <a class="btn-pill" href="./09-full-ads-lifecycle.html">模块 9 →</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link active" href="#sec-3in1">0. “一鱼三吃”：信号的三重变现</a></li>
+        <li><a class="toc-link" href="#sec-audiences">1. Custom / Lookalike 受众反哺</a></li>
+        <li><a class="toc-link" href="#sec-vsa">2. 商品目录与 VSA / DPA 动态广告</a></li>
+        <li><a class="toc-link" href="#sec-roas-sim">3. 互动：信号提效与 ROAS 计算器</a></li>
+        <li><a class="toc-link" href="#sec-benchmark">4. 三巨头全自动电商广告对标</a></li>
+        <li><a class="toc-link" href="#sec-checklist">5. 回公司对照自查清单（6 问）</a></li>
+      </ul>
+      <div class="toc-meta"><div>🏁 阶段三（紧邻下游）收官篇</div><div>🎯 报表 + 受众 + VSA 全打通</div><div>⚡ 2 张高清 SVG · ROAS 计算器</div></div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段三收官篇 · 模块 8</div>
+        <h1>模块 8：广告报表、受众反哺与商品目录（VSA / Catalog）</h1>
+        <p class="hero-lead">
+          你后处理炼出的转化信号远不止服务归因和出价——它还会<strong>“一鱼三吃”</strong>，同时撑起广告主的 <strong>Ads Manager 财务报表（CPA/ROAS）</strong>、精准追单扩量的 <strong>Custom &amp; Lookalike 受众池</strong>，以及千人千面电商引擎 <strong>VSA / DPA 动态商品广告</strong>！
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">CPA / CVR / ROAS 财务链</span>
+          <span class="hero-tag">Custom &amp; Lookalike Audiences</span>
+          <span class="hero-tag">VSA / Smart+ / ASC / PMax</span>
+          <span class="hero-tag">content_id ↔ Catalog Join</span>
+        </div>
+      </section>
+
+      <!-- SECTION 0 -->
+      <section class="card" id="sec-3in1">
+        <div class="section-header"><span class="section-num">0</span><h2>“一鱼三吃”：同一条标准化转化信号的三重商业变现</h2></div>
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="转化信号一鱼三吃驱动报表、受众与动态商品广告">
+            <defs><marker id="m8Arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>
+            <rect x="20" y="62" width="210" height="120" rx="14" fill="#0369a1" stroke="#0c4a6e" stroke-width="2"/>
+            <text x="125" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">你的标准化转化信号</text>
+            <text x="125" y="126" text-anchor="middle" font-size="10.5" fill="#e0f2fe">user_id + event + value</text>
+            <text x="125" y="146" text-anchor="middle" font-size="10.5" fill="#e0f2fe">+ content_id + LDU 标记</text>
+
+            <rect x="300" y="18" width="620" height="60" rx="10" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="322" y="42" font-size="12" font-weight="700" fill="#1e3a8a">① 广告财务报表 (Ads Manager Reporting)</text>
+            <text x="322" y="62" font-size="10.2" fill="#2563eb">归因汇总产出 CVR / CPA / ROAS；支持 7d–28d 历史天回溯刷新 (Retroactive Upsert)</text>
+
+            <rect x="300" y="92" width="620" height="60" rx="10" fill="#f5f3ff" stroke="#7c3aed"/>
+            <text x="322" y="116" font-size="12" font-weight="700" fill="#5b21b6">② 受众资产反哺 (Custom &amp; Lookalike Audiences)</text>
+            <text x="322" y="136" font-size="10.2" fill="#6d28d9">弃购追单 + 已购排除省预算 + 高客单种子扩量 Lookalike（⚠️ LDU 严禁入池！）</text>
+
+            <rect x="300" y="166" width="620" height="60" rx="10" fill="#ecfdf5" stroke="#059669"/>
+            <text x="322" y="190" font-size="12" font-weight="700" fill="#065f46">③ 动态商品广告 (TikTok VSA / Meta DPA)</text>
+            <text x="322" y="210" font-size="10.2" fill="#047857">用 content_id 实时关联 Catalog 商品库（匹配率≥90%），千人千面推用户刚看过的具体商品！</text>
+
+            <path d="M 230 100 C 268 100, 265 48, 296 48" fill="none" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#m8Arr)"/>
+            <line x1="230" y1="122" x2="296" y2="122" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#m8Arr)"/>
+            <path d="M 230 144 C 268 144, 265 196, 296 196" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#m8Arr)"/>
+          </svg>
+          <div class="diagram-caption">图 1：同一份高质量转化信号如何同时喂饱财务报表、受众人群池与动态商品广告三大商业引擎</div>
+        </div>
+      </section>
+
+      <!-- SECTION 1 -->
+      <section class="card" id="sec-audiences">
+        <div class="section-header"><span class="section-num">1</span><h2>受众反哺：Custom Audiences &amp; Lookalike 的信号依赖</h2></div>
+        <div class="grid-3">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-sky">弃购再营销 (Retargeting)</span>
+            <h4>精准追回临门一脚的买家</h4>
+            <p>圈出“近 7 天 <code>AddToCart</code> 且未 <code>CompletePayment</code>”人群，推送 9 折优惠码视频，ROAS 往往是拉新计划的 2–4 倍。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">已购排除 &amp; Lookalike</span>
+            <h4>省预算 + 百万级相似扩量</h4>
+            <p>排除近 30 天已购老客防骚扰省预算；拿高客单买家做种子（Seed）生成 <strong>Narrow / Balanced / Broad</strong> Lookalike 扩量。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">Signal 后端两道生死线</span>
+            <h4>EMQ 决定池大小 · LDU 严禁入池</h4>
+            <p>匹配率翻倍 = 受众池翻倍；同时任何带 <code>limited_data_use: true</code> 或医疗/金融受限事件<strong>严禁写入人群池</strong>！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="card" id="sec-vsa">
+        <div class="section-header"><span class="section-num">2</span><h2>商品目录与动态商品广告（VSA / DPA）千人千面闭环</h2></div>
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VSA 动态商品广告实时渲染链路">
+            <defs><marker id="vArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>
+            <rect x="20" y="34" width="195" height="90" rx="10" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="117" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">1. 站内看红裙子</text>
+            <text x="117" y="82" text-anchor="middle" font-size="10" fill="#2563eb">Pixel/EAPI 上报 AddToCart</text>
+            <text x="117" y="100" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">content_id="SKU_RED_01"</text>
+
+            <rect x="260" y="34" width="215" height="90" rx="10" fill="#f0fdfa" stroke="#0d9488"/>
+            <text x="367" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">2. Catalog 商品库实时 Join</text>
+            <text x="367" y="82" text-anchor="middle" font-size="10" fill="#0f766e">SKU_RED_01 匹配成功 (≥90%)</text>
+            <text x="367" y="100" text-anchor="middle" font-size="10" fill="#0f766e">查最新主图 / $59 / 有库存!</text>
+
+            <rect x="520" y="34" width="195" height="90" rx="10" fill="#f5f3ff" stroke="#7c3aed"/>
+            <text x="617" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">3. 动态商品卡拼装</text>
+            <text x="617" y="82" text-anchor="middle" font-size="10" fill="#6d28d9">短视频 + 红裙商品锚点卡片</text>
+            <text x="617" y="100" text-anchor="middle" font-size="10" fill="#6d28d9">缺货商品自动剔除不白推</text>
+
+            <rect x="760" y="34" width="160" height="90" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="840" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">4. 精准追单成交!</text>
+            <text x="840" y="88" text-anchor="middle" font-size="10" fill="#047857">点卡片直达红裙结账页</text>
+
+            <rect x="20" y="148" width="900" height="38" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="470" y="172" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">呼应模块 1：一旦事件里的 content_id（SPU）与目录里的 sku_id（SKU）错配，整个 VSA 闭环从第 2 步直接瘫痪！</text>
+
+            <line x1="215" y1="79" x2="256" y2="79" stroke="#64748b" stroke-width="1.8" marker-end="url(#vArr)"/>
+            <line x1="475" y1="79" x2="516" y2="79" stroke="#64748b" stroke-width="1.8" marker-end="url(#vArr)"/>
+            <line x1="715" y1="79" x2="756" y2="79" stroke="#64748b" stroke-width="1.8" marker-end="url(#vArr)"/>
+          </svg>
+          <div class="diagram-caption">图 2：TikTok VSA / Meta DPA 动态商品广告从 <code>content_id</code> 采集到千人千面商品卡渲染的端到端链路</div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: ROAS SIMULATOR -->
+      <section class="card" id="sec-roas-sim">
+        <div class="section-header"><span class="section-num">3</span><h2>互动计算器：信号与受众/目录优化如何直接拉爆广告主 ROAS？</h2></div>
+        <p>假设某独立站每日花费 <strong>$1,000</strong>（客单价 $60），勾选下方由 Signal 驱动的三项优化，实时观察 CPA 与 ROAS 跃升：</p>
+        <div class="sim-box">
+          <div class="roas-grid">
+            <div class="toggle-list" id="roasToggles">
+              <label class="toggle-chip"><input type="checkbox" data-opt="eapi" checked /><div><strong>1. 开启 Events API 双发（挽回 30% 丢单）</strong><br/><span style="font-size:0.78rem;color:var(--text-muted);">算法拿到完整正样本，pCVR 校准更准、获客效率显著提升</span></div></label>
+              <label class="toggle-chip"><input type="checkbox" data-opt="excl" /><div><strong>2. 开启“30 天已购排除 + 7 天弃购追单”受众</strong><br/><span style="font-size:0.78rem;color:var(--text-muted);">省下 15% 骚扰老客的无效曝光，并用高 ROAS 弃购追单补量</span></div></label>
+              <label class="toggle-chip"><input type="checkbox" data-opt="vsa" /><div><strong>3. 修复 Catalog 匹配率至 95% 并开启 VSA 动态商品广告</strong><br/><span style="font-size:0.78rem;color:var(--text-muted);">精准推送用户刚加购的同款 SKU，CTR 与落地页 CVR 双提升</span></div></label>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box"><div style="font-size:0.8rem;color:var(--text-muted);">日归因订单数</div><div class="kpi-val" id="kOrders" style="color:var(--primary);">32</div><div style="font-size:0.76rem;color:var(--text-muted);">客单价 $60</div></div>
+              <div class="kpi-box"><div style="font-size:0.8rem;color:var(--text-muted);">获客成本 (CPA)</div><div class="kpi-val" id="kCpa" style="color:var(--amber);">$31.25</div><div style="font-size:0.76rem;color:var(--text-muted);">越低越赚</div></div>
+              <div class="kpi-box"><div style="font-size:0.8rem;color:var(--text-muted);">日归因 GMV</div><div class="kpi-val" id="kGmv" style="color:var(--emerald);">$1,920</div><div style="font-size:0.76rem;color:var(--text-muted);">Spend $1,000</div></div>
+              <div class="kpi-box"><div style="font-size:0.8rem;color:var(--text-muted);">投产比 (ROAS)</div><div class="kpi-val" id="kRoas" style="color:var(--emerald);">1.92x</div><div style="font-size:0.76rem;color:var(--text-muted);">高于 2.5x 可放心放量</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: BENCHMARK -->
+      <section class="card" id="sec-benchmark">
+        <div class="section-header"><span class="section-num">4</span><h2>三巨头全自动电商广告横向对标（新铁三角趋势）</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>平台</th><th>旗舰全自动电商产品</th><th>核心 Signal 依赖</th><th>行业共同趋势</th></tr></thead>
+            <tbody>
+              <tr><td><strong>TikTok</strong></td><td><strong>VSA / Smart+ Catalog Ads</strong></td><td>Pixel + EAPI + <code>contents.content_id</code> (≥90%) + TikTok Shop</td><td rowspan="3" style="vertical-align:middle;">手动切分细碎兴趣标签包正在退出历史舞台，<strong>「高质量 Signal + 强创意 + 干净商品目录」</strong>已成为 AI 自动投放时代的新铁三角！</td></tr>
+              <tr><td><strong>Meta</strong></td><td><strong>Advantage+ Shopping (ASC) &amp; DPA</strong></td><td>Pixel + CAPI + 高 EMQ + Catalog <code>content_ids</code></td></tr>
+              <tr><td><strong>Google</strong></td><td><strong>Performance Max (PMax)</strong></td><td>Google Tag + Enhanced Conversions + Merchant Center ID</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>4.1 Review 补充：真实踩坑故事 &amp; 受众/报表底层工程架构</h3>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">故事 · 报表 vs 财务账单 (Billing)</span>
+            <h4>为什么实时消耗和月底发票差了 $62？</h4>
+            <p><strong>计费账单（Billing）</strong>走强一致财务事务流水并扣除反作弊识别出的 <strong>IVT（无效流量）自动退款</strong>；而投放分析报表走最终一致 OLAP 聚合流，二者 SLA 与口径天生不同。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">故事 · 价格不一致拒审 &amp; 隐私门槛</span>
+            <h4>Catalog 标价错位停跑 + 受众 &lt;1000 不可用</h4>
+            <p>落地页改价忘同步 Feed 会触发误导价格拒审；同时平台为防反推个人隐私要求 Custom Audience 达最小匹配人数门槛（如 1,000 人），EMQ 低的小店极易因匹配人数不够而无法建包！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">工程架构 · 亿级人群包检索</span>
+            <h4>RoaringBitmap 压缩 + 7d/30d 自动 TTL</h4>
+            <p>广告召回层需在 10ms 内判定用户是否命中定向/已购排除受众，底层依赖倒排/RoaringBitmap 高速压缩索引，并支持 Signal 流式增量写入与窗口过期自动淘汰。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">工程架构 · 多维 OLAP 预聚合</span>
+            <h4>物化视图秒级下钻 + 28 天分区 Upsert</h4>
+            <p>支撑 Campaign/Ad/国家/创意任意下钻的秒级查询，同时承接下游归因对过去 7–28 天历史分区的增量回溯刷新。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header"><span class="section-num">5</span><h2>回公司对照自查清单（6 问 · 阶段三下游收官）</h2></div>
+        <div class="checklist-header">
+          <p style="margin:0;">完成这 6 问，你就彻底摸清了自己负责的 Signal 后端在下游归因、算法、报表、受众与目录中的全部变现链路：</p>
+          <span class="check-progress" id="checkProgress">已完成 0 / 6</span>
+        </div>
+        <div class="checklist" id="checklist">
+          <label class="check-item" data-id="m8_1"><input type="checkbox" /><div><span class="check-title">1. 了解 Ads Manager 报表历史天回溯刷新（Retroactive Upsert）的最长天数</span><span class="check-desc">明确为什么昨天看的数字今天变大了，以及实时流与离线核对流的切换点。</span></div></label>
+          <label class="check-item" data-id="m8_2"><input type="checkbox" /><div><span class="check-title">2. 确认 Custom Audiences 消费 Signal 事件是实时流式写入还是 T+1 扫数仓</span><span class="check-desc">弄清广告主创建新网站受众包后，人群生效的真实延迟时间。</span></div></label>
+          <label class="check-item" data-id="m8_3"><input type="checkbox" /><div><span class="check-title">3. 核查 LDU 与医疗/金融受限事件在受众写入链路里的硬拦截位置</span><span class="check-desc">确保受限转化绝对不会泄漏进任何 Custom / Lookalike 人群池。</span></div></label>
+          <label class="check-item" data-id="m8_4"><input type="checkbox" /><div><span class="check-title">4. 了解 Catalog 匹配率暴跌时对 VSA / Smart+ 投放的降级与告警联动</span><span class="check-desc">掌握从 Diagnostics 匹配率异常到 VSA 没量的联合排查路径。</span></div></label>
+          <label class="check-item" data-id="m8_5"><input type="checkbox" /><div><span class="check-title">5. 理解隐私最小人群门槛（如 1,000 人）与 Signal EMQ 匹配率的乘数效应</span><span class="check-desc">为什么小店 EMQ 低时自定义受众长期显示“人群太小无法投放”。</span></div></label>
+          <label class="check-item" data-id="m8_6"><input type="checkbox" /><div><span class="check-title">6. 关注 Smart+ 等全自动广告产品对 Signal 质量的新准入门槛</span><span class="check-desc">了解团队未来 1 年在信号完整度、目录对齐与 EAPI 渗透上的演进重点。</span></div></label>
+        </div>
+      </section>
+
+      <footer>🎉 恭喜完成阶段三（紧邻下游：归因 + 算法出价 + 报表/受众/VSA）全通关！ · 下一站进入终章阶段四（全链路全景 &amp; 对抗图谱 &amp; 排障手册）</footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const progressBar = document.getElementById('progressBar');
+      function updateProgress() {
+        const s = window.scrollY || document.documentElement.scrollTop;
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = (h > 0 ? Math.min(100, (s / h) * 100) : 0) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true }); updateProgress();
+
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncThemeBtn() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next); localStorage.setItem('em_notes_theme', next); syncThemeBtn();
+      });
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks.map(function (l) { return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) }; }).filter(function (x) { return x.el; });
+      function updateToc() {
+        const y = window.scrollY + 120; let cur = sections[0];
+        for (let i = 0; i < sections.length; i++) { if (sections[i].el.offsetTop <= y) cur = sections[i]; }
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (cur) cur.link.classList.add('active');
+      }
+      window.addEventListener('scroll', updateToc, { passive: true }); updateToc();
+
+      // ROAS Simulator
+      const opts = Array.from(document.querySelectorAll('#roasToggles input[type="checkbox"]'));
+      function calcRoas() {
+        let orders = 24; // baseline pure pixel
+        opts.forEach(function (inp) {
+          if (!inp.checked) return;
+          const k = inp.getAttribute('data-opt');
+          if (k === 'eapi') orders += 10;
+          if (k === 'excl') orders += 7;
+          if (k === 'vsa') orders += 9;
+        });
+        const gmv = orders * 60;
+        const cpa = 1000 / orders;
+        const roas = gmv / 1000;
+        document.getElementById('kOrders').textContent = orders + ' 单';
+        document.getElementById('kCpa').textContent = '$' + cpa.toFixed(2);
+        document.getElementById('kGmv').textContent = '$' + gmv.toLocaleString();
+        const roasEl = document.getElementById('kRoas');
+        roasEl.textContent = roas.toFixed(2) + 'x';
+        roasEl.style.color = roas >= 2.5 ? '#059669' : (roas >= 1.8 ? '#d97706' : '#e11d48');
+      }
+      opts.forEach(function (inp) { inp.addEventListener('change', calcRoas); });
+      calcRoas();
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod8_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id'); const inp = item.querySelector('input'); const c = Boolean(savedState[id]);
+          inp.checked = c; item.classList.toggle('checked', c); if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id'); const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {} syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+  <script src="./adtech-fun.js"></script>
+</body>
+</html>

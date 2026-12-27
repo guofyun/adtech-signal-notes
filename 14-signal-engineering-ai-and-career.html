@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 14：Signal 平台工程演进、AI 新范式与 RD 架构成长路线</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --bg-elevated: #ffffff; --bg-subtle: #eef2f9;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --primary: #059669; --primary-soft: #ecfdf5; --primary-border: #a7f3d0;
+      --blue: #2563eb; --blue-soft: #eff6ff;
+      --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb;
+      --violet: #7c3aed; --violet-soft: #f5f3ff;
+      --emerald: #059669; --emerald-soft: #ecfdf5;
+      --rose: #e11d48; --rose-soft: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px; --radius-sm: 10px;
+      --svg-bg: #ffffff; --svg-box: #f8fafc; --svg-stroke: #cbd5e1; --svg-text: #0f172a; --svg-sub: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #090e1a; --bg-elevated: #111827; --bg-subtle: #1e293b;
+      --text: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --border: #1f2937; --border-strong: #334155;
+      --primary: #34d399; --primary-soft: rgba(16, 185, 129, 0.15); --primary-border: rgba(52, 211, 153, 0.35);
+      --blue: #60a5fa; --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf; --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24; --amber-soft: rgba(245, 158, 11, 0.14);
+      --violet: #a78bfa; --violet-soft: rgba(139, 92, 246, 0.15);
+      --emerald: #34d399; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --rose: #fb7185; --rose-soft: rgba(244, 63, 94, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a; --svg-box: #1e293b; --svg-stroke: #334155; --svg-text: #f1f5f9; --svg-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; transition: background 0.25s ease, color 0.25s ease; }
+    .topbar { position: sticky; top: 0; z-index: 900; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge { background: linear-gradient(135deg, #059669, #2563eb); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text); padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sidebar { position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm); max-height: calc(100vh - 96px); overflow-y: auto; }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { background: linear-gradient(135deg, #064e3b 0%, #047857 45%, #1e3a8a 100%); color: #f8fafc; border-radius: 20px; padding: 36px 38px; box-shadow: var(--shadow-md); }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0; }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--blue); padding: 2px 6px; border-radius: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); padding: 7px 13px; border-radius: 999px; font-size: 0.83rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .radar-list { display: flex; flex-direction: column; gap: 10px; }
+    .radar-item { background: var(--bg-elevated); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 10px; padding: 12px 15px; font-size: 0.87rem; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); margin-bottom: 10px; cursor: pointer; font-size: 0.88rem; }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; max-height: none; } }
+    @media (max-width: 680px) { .hero { padding: 24px 20px; } section.card { padding: 20px 18px; } .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge">模块 14 / 14 · 终极升维</span><span>Signal 平台工程、AI 新范式与 RD 成长路线</span></div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 返回总览主页</a>
+        <a class="btn-pill" href="./13-privacy-pets-and-clean-rooms.html">← 模块 13</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link" href="#sec-arch">0. 多租户优先级隔离架构（SVG）</a></li>
+        <li><a class="toc-link" href="#sec-radar">1. 互动：PRD 需求评审“避坑雷达”</a></li>
+        <li><a class="toc-link" href="#sec-scale">2. 大规模 Signal 工程三板斧</a></li>
+        <li><a class="toc-link" href="#sec-ai">3. AI 时代四大 Signal 新范式</a></li>
+        <li><a class="toc-link" href="#sec-career">4. 后端 RD 架构成长心法</a></li>
+        <li><a class="toc-link" href="#sec-checklist">5. 工程与成长自查清单（4 问）</a></li>
+      </ul>
+      <div class="toc-meta"><div>🚀 阶段五：终极升维收官</div><div>🎯 从写需求到掌控全局架构</div><div>⚡ 隔离车道 SVG · PRD 避坑雷达</div></div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段五终极收官 · 模块 14</div>
+        <h1>Signal 平台工程演进、AI/pLTV 新范式与后端 RD 成长路线</h1>
+        <p class="hero-lead">
+          掌握了业务全景之后，真正让你在团队脱颖而出的是<strong>高可用架构判断力</strong>与<strong>前瞻技术视野</strong>：多租户优先级隔离防打爆、AI 时代的 pLTV 预测出价与混合建模，以及开会评审 PRD 时一针见血的“避坑五连问”。
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">🛣️ 四车道多租户隔离</span>
+          <span class="hero-tag">🧪 Shadow Diff 零停机演进</span>
+          <span class="hero-tag">🤖 pLTV &amp; AI 全自动投放</span>
+          <span class="hero-tag">🧭 Tech Lead PRD 评审雷达</span>
+        </div>
+      </section>
+
+      <!-- 0. SVG -->
+      <section class="card" id="sec-arch">
+        <div class="section-header"><div class="section-num">0</div><h2>高可用多租户“四车道”优先级隔离 Signal 架构（SVG）</h2></div>
+        <p>千万别让某个小站写错的死循环 <code>PageView</code> 拖垮全盘的 <code>CompletePayment</code> 订单与 <code>Test Events</code> 调试流——这是大规模多租户 Signal 平台的核心设计哲学：</p>
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="多租户四车道优先级隔离Signal架构图">
+            <defs>
+              <marker id="m14Arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <!-- Left Gateway -->
+            <rect x="18" y="34" width="190" height="242" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="113" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">统一接入网关</text>
+            <text x="113" y="88" text-anchor="middle" font-size="10" fill="#1d4ed8">Per-Pixel 令牌桶限流</text>
+            <text x="113" y="108" text-anchor="middle" font-size="10" fill="#1d4ed8">Whale 大客白名单梯度</text>
+            <text x="113" y="128" text-anchor="middle" font-size="10" fill="#1d4ed8">Hot-Key 分片加盐打散</text>
+            <rect x="34" y="152" width="158" height="44" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="113" y="171" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0f766e">极速路由分类器</text>
+            <text x="113" y="187" text-anchor="middle" font-size="9.5" fill="#475569">按事件价值拆 4 车道</text>
+            <text x="113" y="232" text-anchor="middle" font-size="9.8" font-weight="700" fill="#be123c">坏流量原地 429 削峰</text>
+            <text x="113" y="250" text-anchor="middle" font-size="9.8" font-weight="700" fill="#be123c">绝不传导至核心总线</text>
+
+            <!-- Middle 4 Priority Lanes -->
+            <rect x="256" y="22" width="356" height="54" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="434" y="45" text-anchor="middle" font-size="11.2" font-weight="800" fill="#115e59">Lane 1 · Test Events 秒级旁路（P99 &lt; 2s）</text>
+            <text x="434" y="64" text-anchor="middle" font-size="9.8" fill="#0f766e">物理独立轻量队列，大促高峰客户照样秒测！</text>
+
+            <rect x="256" y="88" width="356" height="58" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="434" y="112" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46">Lane 2 · 高价值转化快车道（CompletePayment / Subscribe）</text>
+            <text x="434" y="132" text-anchor="middle" font-size="9.8" fill="#047857">专属高优 Topic + 独立 Flink 槽位，死保秒级喂模型！</text>
+
+            <rect x="256" y="158" width="356" height="54" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="434" y="181" text-anchor="middle" font-size="11.2" font-weight="800" fill="#92400e">Lane 3 · 常规浅层浏览车道（PageView / ViewContent）</text>
+            <text x="434" y="200" text-anchor="middle" font-size="9.8" fill="#b45309">占 85% 流量；支持背压降级与采样，绝不抢 Lane 2 资源</text>
+
+            <rect x="256" y="224" width="356" height="58" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="434" y="248" text-anchor="middle" font-size="11.2" font-weight="800" fill="#5b21b6">Lane 4 · 1% Shadow Diff 影子验证 + DLQ 重放车道</text>
+            <text x="434" y="268" text-anchor="middle" font-size="9.8" fill="#6d28d9">新规则自动字段级 Diff 对比，零事故灰发 + 故障无损重放</text>
+
+            <!-- Right Observability & Consumers -->
+            <rect x="664" y="34" width="256" height="114" rx="12" fill="var(--svg-box)" stroke="#059669" stroke-width="1.8"/>
+            <text x="792" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--svg-text)">下游商业化消费方</text>
+            <text x="792" y="86" text-anchor="middle" font-size="10.2" fill="var(--svg-sub)">归因引擎 ｜ oCPM / VBO / pLTV</text>
+            <text x="792" y="106" text-anchor="middle" font-size="10.2" fill="var(--svg-sub)">受众 Bitmap ｜ VSA 目录报表</text>
+            <text x="792" y="130" text-anchor="middle" font-size="10" font-weight="700" fill="#059669">SLA: 核心支付转化秒级稳达</text>
+
+            <rect x="664" y="168" width="256" height="108" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6"/>
+            <text x="792" y="196" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9f1239">黄金监控与单事件血缘 Trace</text>
+            <text x="792" y="218" text-anchor="middle" font-size="10" fill="#be123c">• Drop Reason 实时异常突刺报警</text>
+            <text x="792" y="238" text-anchor="middle" font-size="10" fill="#be123c">• E2E P99 延迟 &amp; 消费 Lag 大盘</text>
+            <text x="792" y="258" text-anchor="middle" font-size="10" fill="#be123c">• event_id 一键查全链路时间轴</text>
+
+            <!-- Arrows -->
+            <line x1="208" y1="88" x2="252" y2="49" stroke="#0d9488" stroke-width="1.8" marker-end="url(#m14Arr)"/>
+            <line x1="208" y1="130" x2="252" y2="117" stroke="#059669" stroke-width="2" marker-end="url(#m14Arr)"/>
+            <line x1="208" y1="175" x2="252" y2="185" stroke="#d97706" stroke-width="1.8" marker-end="url(#m14Arr)"/>
+            <line x1="208" y1="220" x2="252" y2="250" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#m14Arr)"/>
+
+            <line x1="612" y1="117" x2="660" y2="90" stroke="#059669" stroke-width="2" marker-end="url(#m14Arr)"/>
+            <line x1="612" y1="185" x2="660" y2="115" stroke="#d97706" stroke-width="1.6" marker-end="url(#m14Arr)"/>
+            <line x1="612" y1="252" x2="660" y2="225" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#m14Arr)"/>
+          </svg>
+          <div class="diagram-caption">图：大规模多租户 Signal 平台“四车道”优先级隔离与黄金可观测架构</div>
+        </div>
+      </section>
+
+      <!-- 1. INTERACTIVE PRD REVIEW RADAR -->
+      <section class="card" id="sec-radar">
+        <div class="section-header"><div class="section-num">1</div><h2>互动：Signal 后端 PRD 需求评审“避坑雷达”检查器</h2></div>
+        <p>下次产品经理在评审会上抛出下面 5 类高频需求时，点一下对应场景，直接拿走 <strong>Tech Lead 级别的 5 个灵魂追问</strong>，提前消灭 90% 线上事故：</p>
+        <div class="sim-box">
+          <div class="sim-controls" id="prdTabs">
+            <button type="button" class="tab-btn active" data-prd="field">① 新增自定义字段透传</button>
+            <button type="button" class="tab-btn" data-prd="dedup">② 调整去重 / 合并窗口</button>
+            <button type="button" class="tab-btn" data-prd="privacy">③ 上线敏感行业合规拦截</button>
+            <button type="button" class="tab-btn" data-prd="eco">④ 接入新第三方建站生态</button>
+            <button type="button" class="tab-btn" data-prd="fast">⑤ 给算法加低延迟新通道</button>
+          </div>
+          <div class="radar-list" id="prdOut"></div>
+        </div>
+      </section>
+
+      <!-- 2. ENGINEERING 3 PILLARS -->
+      <section class="card" id="sec-scale">
+        <div class="section-header"><div class="section-num">2</div><h2>大规模 Signal 平台工程三板斧</h2></div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">隔离防爆</span>
+            <h4>按事件价值与租户等级物理拆车道</h4>
+            <p>把占 85% QPS 的 <code>PageView</code> 与核心付单 <code>CompletePayment</code>、<code>Test Events</code> 彻底物理隔离；对黑五 20x 爆单大客配白名单梯度与 Partition 加盐防热分片打死集群。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">无损演进</span>
+            <h4>双写迁徙 + 1% Shadow Diff 自动化门禁</h4>
+            <p>任何后处理核心规则（清洗/合并/去重/风控）上线前，用 1% 真实流量影子双跑，自动对比新老输出总量、金额和 <code>drop_reason</code> 偏差，不达标自动阻断发布。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">一查到底</span>
+            <h4>单事件血缘 Trace（Lineage）终结扯皮</h4>
+            <p>沉淀内部排障小工具：输入 <code>pixel_id + event_id</code> 或 <code>log_id</code>，自动聚合网关响应、后处理变更、合并去重记录与下游送达状态，把 2 小时跨群排查压到 3 分钟！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">容量韧性</span>
+            <h4>DLQ 死信重放 + 幂等消费保零丢单</h4>
+            <p>下游归因或存储短暂抖动时，事件落入带 TTL 的死信队列并支持按时间段无损重放；全链路靠 <code>event_id</code> 保证重放幂等，绝不因故障恢复导致客户 ROAS 翻倍！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. AI ERA FRONTIER -->
+      <section class="card" id="sec-ai">
+        <div class="section-header"><div class="section-num">3</div><h2>AI 时代（2025–2026）海外广告 Signal 四大新范式</h2></div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">前沿 ① · pLTV</span>
+            <h4>预测终身价值（pLTV）合成信号回传</h4>
+            <p>订阅制/手游/高复购品牌等不及 90 天看真实 LTV！头部玩家在用户首单第 5 分钟，用自家 ML 模型预测 90 天 LTV 并通过 <strong>Events API</strong> 回传作为 <code>value</code>，让平台 VBO 模型提前 90 天精准捕捞鲸鱼！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">前沿 ② · 混合信号</span>
+            <h4>Deterministic + Conversion Modeling 双轮驱动</h4>
+            <p>隐私铁幕下确定性匹配占比持续收窄，行业终局是：用 <strong>sGTM + EAPI 强第一方信号作锚点</strong>，叠加机器学习概率建模补齐拒绝 Cookie 与 SKAN 盲区。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">前沿 ③ · 黑盒托管</span>
+            <h4>Smart+ / ASC / PMax 时代，Signal 是最后杠杆</h4>
+            <p>当定向、出价、版位全被 AI 自动托管，谁回传的 Signal 更贴近<strong>真实毛利（Margin）与净退货价值</strong>，谁就能在竞价池里降维打击只报粗略流水额的竞争对手！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">前沿 ④ · AI 排障</span>
+            <h4>AI Agent 接管 Events Manager 诊断与集成</h4>
+            <p>大模型正在直接读懂客户 Payload 报错与网页 DOM，自动识别 Double-Hashing / 沙箱路径并生成一键可粘贴的修复脚本，极大降低全球数十万中小广告主的接入流失率。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CAREER GROWTH -->
+      <section class="card" id="sec-career">
+        <div class="section-header"><div class="section-num">4</div><h2>Signal 后端 RD 架构成长心法：建立不可替代的“确定性”</h2></div>
+        <p>回到你最初的困惑——“总觉得对业务一知半解、有时不敢给出准确结论”。走完这 14 个模块后，你已经具备了全链路地图，接下来在日常工作里坚持做这 4 件事，就能快速成长为团队里最稳的业务技术专家：</p>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">习惯 1</span>
+            <h4>永远“拿 Key 看数据说话”，拒绝模糊猜测</h4>
+            <p>被拉进排障群时，第一句永远是要 <code>pixel_id + event_id + log_id</code>，顺着 L1→L5 定界漏斗拿出铁证并给出“三段式答复（结论 + 证据 + 建议）”。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">习惯 2</span>
+            <h4>在需求评审阶段就守住上下游边界</h4>
+            <p>不要等代码写完上线掉量才补救——用上面的 PRD 避坑雷达，在评审会上主动把下游归因、算法、合规与误杀风险提前摊在桌面上对齐。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">习惯 3</span>
+            <h4>把重复排障变成系统能力（Diagnostics / Tooling）</h4>
+            <p>每次花 1 小时帮客户查出一个隐蔽坑（比如空串哈希或沙箱 URL），都反问一句：能不能在 Events Manager Diagnostics 加一条自动提示，帮未来 10,000 个客户自动避坑？</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">习惯 4</span>
+            <h4>定期与上下游同学 1-on-1 对齐“契约变化”</h4>
+            <p>每个季度花 20 分钟找上游 Pixel 同学和下游归因/算法同学对一下 Roadmap，提前知道他们要推什么新目标（如 VBO/pLTV/Smart+），你的系统设计永远领先半步！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header"><div class="section-num">5</div><h2>工程与个人成长对照自查清单（4 问）</h2></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span style="font-size:0.86rem;color:var(--text-secondary);">勾完这 4 项，你就打通了全部 14 个模块 / 78 项自查清单！</span>
+          <strong id="checkProgress" style="color:var(--emerald);font-size:0.9rem;">已完成 0 / 4</strong>
+        </div>
+        <div id="checklist">
+          <label class="check-item" data-id="m14_1"><input type="checkbox" /><span>摸清团队核心链路是否已对 <code>CompletePayment</code>、<code>PageView</code> 与 <code>Test Events</code> 做优先级队列隔离，以及大促限流白名单机制。</span></label>
+          <label class="check-item" data-id="m14_2"><input type="checkbox" /><span>盘点一次自己最近排查过的 3 个线上 Case，看看能否抽象出一条自动化 Diagnostics 告警或内部一键 Trace 脚本。</span></label>
+          <label class="check-item" data-id="m14_3"><input type="checkbox" /><span>了解大盘客户对 pLTV / 净毛利回传的真实需求，思考你的 Events API 与 VBO 下游契约是否已做好支撑。</span></label>
+          <label class="check-item" data-id="m14_4"><input type="checkbox" /><span>在下一次需求评审会上，实战演练至少 2 条“PRD 避坑雷达”提问，把跨团队风险拦截在编码之前！</span></label>
+        </div>
+      </section>
+
+      <footer>🏆 恭喜通关全系列 14 个模块！· <a href="./index.html" style="color:var(--primary);font-weight:700;text-decoration:none;">🏠 返回总控主页查看你的 RPG 成长档案</a> · <a href="./11-unsolved-problems-and-troubleshooting.html#sec-quiz" style="color:var(--emerald);font-weight:700;text-decoration:none;">🎓 挑战 10 题实战自测</a></footer>
+    </main>
+  </div>
+
+  <script src="./adtech-fun.js"></script>
+  <script>
+    (function () {
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncTheme() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncTheme();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next); localStorage.setItem('em_notes_theme', next); syncTheme();
+      });
+
+      const prdCases = {
+        field: [
+          '1️⃣【隐私红线】这个新字段有没有可能被中小广告主误填明文 PII（邮箱/电话/病症）？网关是否需要长度上限、字符白名单与日志脱敏？',
+          '2️⃣【向后兼容】老版 Pixel / Shopify 插件 / 没升级 SDK 的客户不传该字段时，默认值是什么？下游归因/算法反序列化会报错吗？',
+          '3️⃣【双端合并策略】如果 Pixel 传了值 A、5 分钟内 EAPI 传了值 B（或空串），合并冲突时以谁为准？空串会不会把非空值覆盖掉？',
+          '4️⃣【存储与带宽成本】大盘全量事件带上它，Kafka 带宽与 SSD KV 状态表体积会膨胀多少？是否需要限制仅特定事件（如支付）携带？',
+          '5️⃣【端到端可观测】Test Events 页面和 Payload Helper 要不要同步展示该字段，方便客户自助验证有没有传对？'
+        ],
+        dedup: [
+          '1️⃣【状态表容量爆炸评估】把去重窗从 48h 拉长（或合并窗从 5m 改长），分布式 SSD KV 集群内存/磁盘与读写 QPS 分别涨多少？',
+          '2️⃣【延迟与算法负面影响】如果拉长合并等待窗口，会不会拖慢事件送达 oCPM 实时训练流的时间，引发假负样本（Conversion Delay）？',
+          '3️⃣【常量 ID 误杀风险】新窗口下，对误传固定常量 event_id="123" 的脏客户怎么防护？需不需要同步调优异常重复率熔断阈值？',
+          '4️⃣【影子双跑验证】上线前能否先跑 24 小时 1% Shadow Diff，对比新老窗口下大盘转化总数、总金额与 EMQ 变化曲线？',
+          '5️⃣【回滚方案】一旦发现大盘报表掉量 3%，是否支持配置开关秒级热回滚而无需重启 Flink 作业？'
+        ],
+        privacy: [
+          '1️⃣【误杀大客风险（False Positive）】识别规则（如正则匹配 URL 关键词）有没有在全盘历史数据上回测误杀率？会不会把卖维生素/健身的合规大客错判成医疗 Core Setup？',
+          '2️⃣【分级处置机制】高置信度直接拦截，中低置信度是不是应该先走“人工复核 + 仅警告通知”，给大客留申诉与白名单豁免通道？',
+          '3️⃣【全链路透传不断链】打上合规降级标记后，归因、受众 Bitmap、模型训练、离线数仓 4 个下游是否全部消费并正确执行了隔离？',
+          '4️⃣【地域差异化】该规则是全球一刀切，还是严格按 EU EEA / 美国加州 / Global 分区生效？属地判断依据 IP 还是账号注册地？',
+          '5️⃣【审计留痕】法务审计要求保留“为何拦截”的证据，如何做到既记录拦截原因又绝不落盘触发拦截的原始敏感明文？'
+        ],
+        eco: [
+          '1️⃣【沙箱与真实上下文】这家第三方生态（类似 Shopify/Wix/Shopline）是不是跑在 iframe/Web Worker 沙箱里？URL、Referrer、Client IP 和 UA 会不会被代理服务器覆盖？',
+          '2️⃣【双端去重契约】它同时发 Pixel 和 EAPI 时，能不能保证 event_id 100% 严格一致、且 EAPI 在 5 分钟合并窗内送达？',
+          '3️⃣【Express Checkout 盲区】对方支持 Apple Pay / Shop Pay / 第三方收银台跳转吗？跳页成交时服务端 Webhook 能不能拿到站内缓存的 ttclid / _ttp？',
+          '4️⃣【脏数据防护】对方商品 ID 格式跟 Catalog SKU 一致吗？会不会批量传小写币种、空串假哈希或测试沙箱单混进生产？',
+          '5️⃣【故障止血】如果该生态某天发版出 Bug 向我们狂打 10x 重复脏数据，网关能不能按 partner_name 维度精准限流而不影响其他正常客户？'
+        ],
+        fast: [
+          '1️⃣【质量 vs 延迟权衡】不等 5 分钟合并窗就立刻吐给算法，意味着首条 Pixel 可能还没合并到 EAPI 的强 PII 和精确金额——算法接受“先发初版 + 后发补丁”的更新语义吗？',
+          '2️⃣【幂等与重复训练风险】如果先发了初版、3 分钟后 EAPI 到达又发一次增强版，算法特征拼接会不会把同一笔订单训练两遍导致 pCVR 虚高？',
+          '3️⃣【计费与报表口径一致】快通道仅喂给精排模型，还是也会影响 Ads Manager 报表？如何避免模型口径与财务报表口径长期撕裂？',
+          '4️⃣【多租户资源隔离】快通道必须独占独立 Kafka Topic 与消费者组，如何防止 PageView 洪峰挤占支付快通道的 P99 延迟？',
+          '5️⃣【AB 实验量化收益】上线后怎么跟算法对齐核心评估指标（如冷启动通过率、eCPM 效率或真实 ROAS 提升），证明快通道的 ROI 值得长期维护？'
+        ]
+      };
+
+      const prdBtns = Array.from(document.querySelectorAll('#prdTabs .tab-btn'));
+      const prdOut = document.getElementById('prdOut');
+      function renderPrd(k) {
+        const list = prdCases[k] || [];
+        prdOut.innerHTML = list.map(function (txt) {
+          return '<div class="radar-item">' + txt + '</div>';
+        }).join('');
+      }
+      prdBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          prdBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          renderPrd(b.getAttribute('data-prd'));
+        });
+      });
+      renderPrd('field');
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod14_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id'); const inp = item.querySelector('input'); const c = Boolean(savedState[id]);
+          inp.checked = c; item.style.background = c ? 'var(--emerald-soft)' : 'var(--bg)'; if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id'); const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {} syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+</body>
+</html>

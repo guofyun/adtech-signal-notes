@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 4：TikTok Pixel 浏览器端原理与信号衰减 | 海外效果广告 Signal 体系</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #eef2f9;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #d97706;
+      --primary-soft: #fffbeb;
+      --primary-border: #fde68a;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --svg-bg: #ffffff;
+      --svg-box: #f8fafc;
+      --svg-stroke: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-sub: #475569;
+    }
+
+    [data-theme="dark"] {
+      --bg: #090e1a;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --primary: #fbbf24;
+      --primary-soft: rgba(245, 158, 11, 0.15);
+      --primary-border: rgba(251, 191, 36, 0.35);
+      --blue: #60a5fa;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(20, 184, 166, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(139, 92, 246, 0.15);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a;
+      --svg-box: #1e293b;
+      --svg-stroke: #334155;
+      --svg-text: #f1f5f9;
+      --svg-sub: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #d97706, #e11d48, #2563eb);
+      z-index: 1000; transition: width 0.08s linear;
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 900;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1380px; margin: 0 auto; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge {
+      background: linear-gradient(135deg, #d97706, #e11d48);
+      color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill {
+      border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text);
+      padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;
+    }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+
+    .layout {
+      max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px;
+      display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start;
+    }
+    .sidebar {
+      position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm);
+      max-height: calc(100vh - 96px); overflow-y: auto;
+    }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-link.active { background: var(--primary-soft); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+    .toc-sub { padding-left: 20px; font-size: 0.81rem; }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+
+    .hero {
+      background: linear-gradient(135deg, #78350f 0%, #b45309 45%, #be123c 100%);
+      color: #f8fafc; border-radius: 20px; padding: 36px 38px; position: relative; overflow: hidden; box-shadow: var(--shadow-md);
+    }
+    .hero::after {
+      content: ""; position: absolute; width: 360px; height: 360px; right: -80px; top: -120px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.28) 0%, transparent 70%); pointer-events: none;
+    }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary);
+      border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0;
+    }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    h3 { margin: 24px 0 10px; font-size: 1.08rem; color: var(--text); scroll-margin-top: 84px; }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--blue); padding: 2px 6px; border-radius: 6px; word-break: break-word; }
+    pre.code-block { margin: 0; background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.81rem; line-height: 1.58; overflow-x: auto; }
+
+    .callout { border-radius: var(--radius-sm); padding: 16px 18px; margin: 16px 0; border-left: 4px solid var(--primary); background: var(--primary-soft); }
+    .callout.blue { border-left-color: var(--blue); background: var(--blue-soft); }
+    .callout.teal { border-left-color: var(--teal); background: var(--teal-soft); }
+    .callout.rose { border-left-color: var(--rose); background: var(--rose-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout-title { font-weight: 700; font-size: 0.93rem; color: var(--text); margin-bottom: 6px; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; transition: border-color 0.2s ease, transform 0.2s ease; }
+    .mini-card:hover { border-color: var(--primary-border); transform: translateY(-2px); }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-amber { background: var(--primary-soft); color: var(--primary); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .sim-controls, .story-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary);
+      padding: 7px 13px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* Survival Simulator */
+    .surv-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; align-items: start; }
+    .surv-controls { display: flex; flex-direction: column; gap: 12px; }
+    .ctrl-group-label { font-size: 0.81rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+    .surv-meter-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .meter-row { margin-bottom: 14px; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; }
+    .meter-track { height: 22px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease, background 0.3s ease; display: flex; align-items: center; padding-left: 10px; color: #fff; font-size: 0.76rem; font-weight: 700; }
+
+    .story-panel { display: none; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px 22px; animation: fadeIn 0.2s ease; }
+    .story-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .story-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--border-strong); }
+    .story-title { font-size: 1.06rem; font-weight: 700; margin: 0; color: var(--text); }
+    .story-quote { background: var(--bg-elevated); border-left: 3px solid var(--rose); padding: 11px 15px; border-radius: 0 8px 8px 0; font-style: italic; color: var(--text); margin: 10px 0 15px; font-size: 0.91rem; }
+    .story-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .story-cell { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; }
+    .story-cell-title { font-size: 0.79rem; font-weight: 700; margin-bottom: 6px; color: var(--primary); }
+    .story-cell p { margin: 0; font-size: 0.86rem; color: var(--text-secondary); }
+
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 680px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+
+    .triage-panel { display: none; margin-top: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px 20px; }
+    .triage-panel.active { display: block; }
+
+    .checklist-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .check-progress { font-size: 0.84rem; font-weight: 700; color: var(--emerald); background: var(--emerald-soft); padding: 4px 12px; border-radius: 999px; }
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .check-item { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; transition: all 0.18s ease; }
+    .check-item:hover { border-color: var(--primary-border); }
+    .check-item.checked { background: var(--emerald-soft); border-color: color-mix(in srgb, var(--emerald) 45%, transparent); }
+    .check-item input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+    .check-item.checked .check-title { text-decoration: line-through; opacity: 0.76; }
+    .check-title { font-weight: 700; font-size: 0.92rem; color: var(--text); display: block; margin-bottom: 3px; }
+    .check-desc { font-size: 0.84rem; color: var(--text-secondary); display: block; }
+
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+
+    @media (max-width: 1060px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .grid-3, .surv-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .hero { padding: 24px 20px; }
+      section.card { padding: 20px 18px; }
+      .grid-2, .story-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">模块 4 / 11 · 阶段二上游</span>
+        <span>TikTok Pixel 浏览器端原理与信号衰减</span>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./03-signal-post-processing.html">← 模块 3</a>
+        <a class="btn-pill" href="./05-upstream-ecosystem-integrations.html">模块 5 →</a>
+        <button class="btn-pill" id="expandStoriesBtn" type="button">展开全部 5 个故事</button>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link active" href="#sec-sdk">0. Pixel JS SDK 端侧核心原理</a></li>
+        <li><a class="toc-link" href="#sec-killers">1. 信号衰减“六重杀手”</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-surv-sim">↳ 互动：信号衰减生存模拟器</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-itp">↳ 图解：Safari ITP vs HTTP Set-Cookie</a></li>
+        <li><a class="toc-link" href="#sec-stories">2. 5 个真实端侧翻车与对抗故事</a></li>
+        <li><a class="toc-link" href="#sec-benchmark">3. 三巨头端侧技术横向对标</a></li>
+        <li><a class="toc-link" href="#sec-backend">4. 给后端 RD 的 5 条核心认知</a></li>
+        <li><a class="toc-link" href="#sec-diag">5. 端侧翻车代码诊断仪（互动）</a></li>
+        <li><a class="toc-link" href="#sec-checklist">6. 回公司对照自查清单（6 问）</a></li>
+      </ul>
+      <div class="toc-meta">
+        <div>📡 阶段二：紧邻上游</div>
+        <div>🎯 看懂脏数据/丢单的源头</div>
+        <div>⚡ 3 张高清 SVG · 2 个互动工具</div>
+        <div>🔒 100% 公开资料 · 完全离线可用</div>
+      </div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段二（紧邻上游）· 模块 4</div>
+        <h1>模块 4：TikTok Pixel 浏览器端原理与信号衰减</h1>
+        <p class="hero-lead">
+          终于走到你后端数据的“出生现场”！看懂一段 <code>ttq</code> JS 代码如何在浏览器里异步建桩、写第一方 Cookie <code>_ttp</code>、抓 <code>ttclid</code> 和自动哈希表单，以及为什么 <strong>Safari ITP (7天/24h)、iOS 17 LTP、AdBlocker、WebView 隔离与 GDPR Consent Mode v2</strong> 正在让纯浏览器信号系统性崩塌。
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">ttq Async Queue &amp; sendBeacon</span>
+          <span class="hero-tag">_ttp / ttclid / Automatic Advanced Matching</span>
+          <span class="hero-tag">Safari ITP 7d/24h &amp; iOS 17 LTP</span>
+          <span class="hero-tag">Consent Mode v2 &amp; Double-Hashing</span>
+        </div>
+      </section>
+
+      <!-- SECTION 0: SDK MECHANICS -->
+      <section class="card" id="sec-sdk">
+        <div class="section-header">
+          <span class="section-num">0</span>
+          <h2>TikTok Pixel 浏览器端核心原理（一段 JS 到底在干嘛？）</h2>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">📷 生活化类比：给商场贴“隐形感应探头”，却遇上全员穿“隐身斗篷”</div>
+          <p>
+            <strong>TikTok Pixel</strong> 是贴在独立站门口和收银台的“隐形探头”。过去它靠浏览器 Cookie 轻松认出每个顾客；但今天 Apple Safari、AdBlocker 和 GDPR 隐私法给顾客穿上了层层“隐身斗篷”——不懂端侧探头的生存危机，后端就看不懂为什么收进来的信号总是缺字段或比 EAPI 少 30%。
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">机制 1 · 异步代理队列</span>
+            <h4><code>ttq</code> 零阻塞加载 + <code>sendBeacon</code></h4>
+            <p>页面先在全局 <code>window.ttq</code> 建内存队列，不阻塞网页渲染；异步下完 <code>events.js</code> 与 Event Builder 规则 JSON 后回放队列，并用 <code>navigator.sendBeacon</code> 防关页断发。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">机制 2 · 第一方 Cookie 资产</span>
+            <h4><code>_ttp</code> 与 <code>ttclid</code> 持久化</h4>
+            <p><code>_ttp</code> 标识匿名浏览器会话；落地页抓到 <code>?ttclid=</code> 后自动写第一方 Cookie。官方标称寿命 <strong>13 个月（395 天）</strong>——但在 Safari ITP 下形同虚设！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">机制 3 · 自动高级匹配</span>
+            <h4>Automatic Advanced Matching</h4>
+            <p>无需广告主改代码，Pixel 自动监听登录/结账表单的邮箱、手机号，在浏览器端本地归一化并 SHA-256 哈希回传。但在 Shopify Sandbox 或二次哈希场景极易踩坑。</p>
+          </div>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 950 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TikTok Pixel 浏览器端加载与上报生命周期">
+            <defs>
+              <marker id="pxArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+
+            <rect x="18" y="34" width="165" height="106" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="100" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">1. Base Code 建桩</text>
+            <text x="100" y="82" text-anchor="middle" font-size="10" fill="#2563eb">同步创建 window.ttq 队列</text>
+            <text x="100" y="100" text-anchor="middle" font-size="10" fill="#2563eb">ttq.load / page / track</text>
+            <text x="100" y="120" text-anchor="middle" font-size="9.5" fill="#475569">不阻塞网页首屏渲染</text>
+
+            <rect x="215" y="34" width="175" height="106" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+            <text x="302" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">2. 异步拉取 SDK &amp; 规则</text>
+            <text x="302" y="82" text-anchor="middle" font-size="10" fill="#0f766e">从 CDN 下载 events.js</text>
+            <text x="302" y="100" text-anchor="middle" font-size="10" fill="#0f766e">拉取 Event Builder JSON</text>
+            <text x="302" y="120" text-anchor="middle" font-size="9.5" fill="#be123c">(AdBlocker/CSP 在此截杀!)</text>
+
+            <rect x="422" y="34" width="188" height="106" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+            <text x="516" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">3. 端侧上下文与 PII 采集</text>
+            <text x="516" y="82" text-anchor="middle" font-size="10" fill="#b45309">读/写 1P Cookie: _ttp, ttclid</text>
+            <text x="516" y="100" text-anchor="middle" font-size="10" fill="#b45309">AAM 监听表单并本地 SHA-256</text>
+            <text x="516" y="120" text-anchor="middle" font-size="9.5" fill="#b45309">监听 Event Builder DOM 点击</text>
+
+            <rect x="642" y="34" width="142" height="106" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="713" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">4. 异步信标发送</text>
+            <text x="713" y="82" text-anchor="middle" font-size="10" fill="#6d28d9">fetch / sendBeacon</text>
+            <text x="713" y="100" text-anchor="middle" font-size="10" fill="#6d28d9">附带 event_id 去重键</text>
+            <text x="713" y="120" text-anchor="middle" font-size="9.5" fill="#6d28d9">防关页中断请求</text>
+
+            <rect x="814" y="34" width="118" height="106" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="873" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">TikTok</text>
+            <text x="873" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">上报网关</text>
+            <text x="873" y="114" text-anchor="middle" font-size="9.5" fill="#047857">→ 模块 3 后处理</text>
+
+            <!-- Bottom warning strip -->
+            <rect x="18" y="172" width="914" height="68" rx="10" fill="#fff1f2" stroke="#fda4af" stroke-width="1.4"/>
+            <text x="475" y="198" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">端侧脆弱性本质：代码运行在“不受广告主也不受平台控制”的第三方用户浏览器里</text>
+            <text x="475" y="220" text-anchor="middle" font-size="10.2" fill="#be123c">任何一环被 Safari ITP、iOS 17 LTP、AdBlocker、WebView 沙箱、GDPR 拒签或 SPA Bug 击中，浏览器信号立刻衰减或清零！</text>
+
+            <line x1="183" y1="87" x2="211" y2="87" stroke="#64748b" stroke-width="1.8" marker-end="url(#pxArr)"/>
+            <line x1="390" y1="87" x2="418" y2="87" stroke="#64748b" stroke-width="1.8" marker-end="url(#pxArr)"/>
+            <line x1="610" y1="87" x2="638" y2="87" stroke="#64748b" stroke-width="1.8" marker-end="url(#pxArr)"/>
+            <line x1="784" y1="87" x2="810" y2="87" stroke="#64748b" stroke-width="1.8" marker-end="url(#pxArr)"/>
+          </svg>
+          <div class="diagram-caption">图 1：TikTok Pixel JS SDK 端侧异步建桩、拉取规则、采集 Cookie/PII 与信标上报完整生命周期</div>
+        </div>
+      </section>
+
+      <!-- SECTION 1: SIX SIGNAL LOSS KILLERS -->
+      <section class="card" id="sec-killers">
+        <div class="section-header">
+          <span class="section-num">1</span>
+          <h2>信号衰减“六重杀手”：浏览器信号是怎么一步步消失的？</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">杀手 1 · Safari ITP</span>
+            <h4>JS Cookie 7 天 / 24 小时砍头</h4>
+            <p>iOS 全系浏览器均用 WebKit！JS 写入的第一方 Cookie 强制 <strong>≤7 天</strong>；若从带追踪参数链接（Link Decoration，如 <code>?ttclid=</code>）跳转而来，直接砍到 <strong>24 小时</strong>！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">杀手 2 · iOS 17+ LTP</span>
+            <h4>直接剥光 URL 点击参数</h4>
+            <p>Link Tracking Protection 在 Safari 隐私模式、Apple Mail、iMessage 分享中自动切除 URL 中的 <code>fbclid</code>、<code>gclid</code> 等参数，落地页从第 1 秒就拿不到 Click ID。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">杀手 3 · AdBlocker</span>
+            <h4>物理级阻断（欧美 20–40%）</h4>
+            <p>uBlock Origin、AdGuard、Brave 浏览器直接阻断发往 <code>analytics.tiktok.com</code> / <code>connect.facebook.net</code> 的网络请求，Pixel 上报量直接清零。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">杀手 4 · WebView 与支付跳转</span>
+            <h4>沙箱隔离 &amp; 未回感谢页</h4>
+            <p>App 内置 WebView 与系统 Safari Cookie 彻底隔离；用户跳去 PayPal / Apple Pay 付款后直接锁屏关页，根本没回到感谢页触发 <code>CompletePayment</code>。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">杀手 5 · SPA 与 CSP</span>
+            <h4>单页路由漏报 &amp; 安全头拒载</h4>
+            <p>React/Next.js 切页不刷新导致漏发事件或 <code>useEffect</code> 重复连发；严格 CSP 响应头忘了把 Pixel 域名加白，浏览器静默拒载。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">杀手 6 · GDPR &amp; CMP</span>
+            <h4>欧洲 30%–50% 用户点“拒绝”</h4>
+            <p>欧盟强制 Cookie 同意弹窗，拒签时不能写识别 Cookie。Google 推 <strong>Consent Mode v2</strong>（无 Cookie Ping + 转化建模）应对。</p>
+          </div>
+        </div>
+
+        <!-- Interactive Survival Simulator -->
+        <h3 id="sec-surv-sim">互动模拟：信号衰减生存模拟器（纯 Pixel vs Pixel + EAPI 双端）</h3>
+        <div class="sim-box">
+          <div class="surv-grid">
+            <div class="surv-controls">
+              <div>
+                <div class="ctrl-group-label">1. 用户访问环境</div>
+                <div class="sim-controls" id="envBtns" style="margin-bottom:0;">
+                  <button class="tab-btn active" data-env="ios_safari" type="button">📱 iPhone Safari (ITP)</button>
+                  <button class="tab-btn" data-env="ios_priv" type="button">🕵️ iOS 隐私模式 / Mail (LTP)</button>
+                  <button class="tab-btn" data-env="chrome_adb" type="button">🛡️ 桌面 Chrome + AdBlocker</button>
+                  <button class="tab-btn" data-env="webview_jump" type="button">🔄 App WebView → 切 Safari</button>
+                </div>
+              </div>
+              <div>
+                <div class="ctrl-group-label">2. 用户从点广告到下单的决策周期</div>
+                <div class="sim-controls" id="dayBtns" style="margin-bottom:0;">
+                  <button class="tab-btn" data-day="0" type="button">当天（&lt;24 小时）</button>
+                  <button class="tab-btn active" data-day="3" type="button">第 3 天回来买</button>
+                  <button class="tab-btn" data-day="10" type="button">第 10 天回来买</button>
+                </div>
+              </div>
+              <div>
+                <div class="ctrl-group-label">3. 欧盟 GDPR 同意状态</div>
+                <div class="sim-controls" id="gdprBtns" style="margin-bottom:0;">
+                  <button class="tab-btn active" data-gdpr="yes" type="button">✅ 已同意 Cookie</button>
+                  <button class="tab-btn" data-gdpr="no" type="button">🚫 点了 Reject All</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="surv-meter-card">
+              <div class="meter-row">
+                <div class="meter-head"><span>纯浏览器 Pixel 归因存活率</span><span id="survPixelVal">25%</span></div>
+                <div class="meter-track"><div class="meter-fill" id="survPixelBar" style="width:25%;background:#e11d48;">极低</div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head"><span>Pixel + EAPI (含哈希 PII + 1P sGTM) 存活率</span><span id="survDualVal">86%</span></div>
+                <div class="meter-track"><div class="meter-fill" id="survDualBar" style="width:86%;background:#059669;">高韧性</div></div>
+              </div>
+              <div id="survExplain" style="font-size:0.85rem;color:var(--text-secondary);line-height:1.6;margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG 2: Signal Loss Funnel -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="100 笔真实转化在纯浏览器侧遭遇六重杀手的折损过程">
+            <defs>
+              <marker id="slArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <rect x="18" y="32" width="142" height="110" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="89" y="64" text-anchor="middle" font-size="18" font-weight="800" fill="#065f46">100 单</text>
+            <text x="89" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">广告带来的真实成交</text>
+            <text x="89" y="108" text-anchor="middle" font-size="9.5" fill="#059669">(全量真值基准)</text>
+
+            <rect x="194" y="42" width="148" height="90" rx="10" fill="#fffbeb" stroke="#d97706"/>
+            <text x="268" y="68" text-anchor="middle" font-size="14" font-weight="800" fill="#92400e">剩 ~72 单</text>
+            <text x="268" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">AdBlocker / GDPR</text>
+            <text x="268" y="106" text-anchor="middle" font-size="9.5" fill="#be123c">-28 单被直接阻断</text>
+
+            <rect x="376" y="50" width="152" height="74" rx="10" fill="#fff1f2" stroke="#e11d48"/>
+            <text x="452" y="75" text-anchor="middle" font-size="14" font-weight="800" fill="#9f1239">剩 ~58 单</text>
+            <text x="452" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="#be123c">支付跳出 / SPA 漏报</text>
+            <text x="452" y="112" text-anchor="middle" font-size="9.5" fill="#be123c">-14 单未回到感谢页</text>
+
+            <rect x="562" y="56" width="162" height="62" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6"/>
+            <text x="643" y="80" text-anchor="middle" font-size="14" font-weight="800" fill="#9f1239">仅剩 ~38 单</text>
+            <text x="643" y="98" text-anchor="middle" font-size="10.2" font-weight="700" fill="#be123c">Safari ITP / WebView</text>
+            <text x="643" y="112" text-anchor="middle" font-size="9.3" fill="#be123c">-20 单丢 Cookie/ttclid</text>
+
+            <rect x="758" y="32" width="164" height="110" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="840" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">拉回 85+ 单!</text>
+            <text x="840" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">接入 Events API 后</text>
+            <text x="840" y="106" text-anchor="middle" font-size="9.5" fill="#1d4ed8">服务端补发 + 哈希 PII</text>
+            <text x="840" y="122" text-anchor="middle" font-size="9.5" fill="#1d4ed8">跨端图谱挽回大盘</text>
+
+            <line x1="160" y1="87" x2="190" y2="87" stroke="#64748b" stroke-width="1.8" marker-end="url(#slArr)"/>
+            <line x1="342" y1="87" x2="372" y2="87" stroke="#64748b" stroke-width="1.8" marker-end="url(#slArr)"/>
+            <line x1="528" y1="87" x2="558" y2="87" stroke="#64748b" stroke-width="1.8" marker-end="url(#slArr)"/>
+            <line x1="724" y1="87" x2="754" y2="87" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#slArr)"/>
+
+            <!-- Bottom caption box -->
+            <rect x="18" y="172" width="904" height="54" rx="10" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+            <text x="470" y="196" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">这就是为什么你作为后端 RD 经常看到：同一天 EAPI 收到的订单量比 Pixel 多出 25%～40%！</text>
+            <text x="470" y="214" text-anchor="middle" font-size="10" fill="var(--svg-sub)">（注：图中比例为欧美高 iOS 独立站典型教学示意，实际因地区/设备分布而异）</text>
+          </svg>
+          <div class="diagram-caption">图 2：100 笔真实成交在纯浏览器侧遭遇六重杀手后的信号衰减示意，以及服务端 EAPI 的挽回价值</div>
+        </div>
+
+        <!-- SVG 3: ITP vs HTTP Set-Cookie -->
+        <h3 id="sec-itp">图解：为什么 Safari 砍 JS Cookie，而 sGTM 的 HTTP <code>Set-Cookie</code> 能续命？</h3>
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Safari ITP 对 JS Cookie 与服务端 HTTP Set-Cookie 的区别对待">
+            <!-- Row 1: JS Cookie -->
+            <rect x="20" y="18" width="900" height="86" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+            <text x="42" y="46" font-size="12" font-weight="700" fill="#9f1239">❌ 传统前端 Pixel 写 Cookie（document.cookie = "_ttp=...; max-age=34128000"）</text>
+            <rect x="42" y="58" width="230" height="32" rx="7" fill="#ffffff" stroke="#fda4af"/>
+            <text x="157" y="78" text-anchor="middle" font-size="10.5" fill="#be123c">Pixel JS 请求写入 13 个月</text>
+            <rect x="305" y="58" width="320" height="32" rx="7" fill="#e11d48"/>
+            <text x="465" y="78" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">Safari ITP 强行截断：7 天（带 Link Decoration 仅 24h!）</text>
+            <rect x="658" y="58" width="240" height="32" rx="7" fill="#ffffff" stroke="#fda4af"/>
+            <text x="778" y="78" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9f1239">第 2~8 天回来买单 → 失忆断链</text>
+
+            <!-- Row 2: Server HTTP Set-Cookie -->
+            <rect x="20" y="122" width="900" height="86" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+            <text x="42" y="150" font-size="12" font-weight="700" fill="#065f46">✅ 自有子域 sGTM 服务端写 Cookie（HTTP Response Header: Set-Cookie, 同网段 IP）</text>
+            <rect x="42" y="162" width="230" height="32" rx="7" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="157" y="182" text-anchor="middle" font-size="10.5" fill="#047857">浏览器请求 metrics.shop.com</text>
+            <rect x="305" y="162" width="320" height="32" rx="7" fill="#059669"/>
+            <text x="465" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">第一方服务端 HTTP Set-Cookie 绕开 JS 7 天限制</text>
+            <rect x="658" y="162" width="240" height="32" rx="7" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="778" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Cookie 长效留存 + EAPI 双保险</text>
+          </svg>
+          <div class="diagram-caption">图 3：Safari ITP 专杀前端 JS 写入的 Cookie；通过自有子域服务端 HTTP <code>Set-Cookie</code>（如 sGTM）可显著延长第一方标识寿命</div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: 5 STORIES -->
+      <section class="card" id="sec-stories">
+        <div class="section-header">
+          <span class="section-num">2</span>
+          <h2>5 个真实端侧翻车与对抗故事</h2>
+        </div>
+
+        <div class="story-pills" id="storyTabs">
+          <button class="tab-btn active" data-story="s1" type="button">① iOS 美妆站第 3 天丢单</button>
+          <button class="tab-btn" data-story="s2" type="button">② React SPA 连发 4 次购买</button>
+          <button class="tab-btn" data-story="s3" type="button">③ 欧盟 GDPR 一夜蒸发 45%</button>
+          <button class="tab-btn" data-story="s4" type="button">④ 二次哈希匹配率归零</button>
+          <button class="tab-btn" data-story="s5" type="button">⑤ Cloaking 斗篷端侧变形</button>
+        </div>
+
+        <div class="story-panel active" data-story-panel="s1">
+          <div class="story-top"><h3 class="story-title">故事 1｜75% 流量来自 iPhone 的美妆独立站：“第 3 天复购全都归不了因！”</h3><span class="mini-card-badge badge-rose">Safari ITP 24h 暴击</span></div>
+          <div class="story-quote">“周一刷 TikTok 种草、周四发工资回来下单是我们最常见的路径！为什么只装 Pixel 时，Ads Manager 里的转化数连实际订单的三分之一都不到？”</div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">死因定位</div><p>Safari ITP 的 Link Decoration 机制把带 <code>?ttclid=</code> 落地页 JS 写的 Cookie 寿命压到 <strong>24 小时</strong>，周四回来时浏览器早已失忆。</p></div>
+            <div class="story-cell"><div class="story-cell-title">破局方案</div><p>上 <strong>sGTM 服务端 HTTP Set-Cookie + Events API 哈希邮箱/手机回传</strong>，靠跨端 Identity Graph 接回周四订单，归因数反弹 40%+！</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s2">
+          <div class="story-top"><h3 class="story-title">故事 2｜独立站改版 React SPA：“一次买单连发 4 个 CompletePayment！”</h3><span class="mini-card-badge badge-amber">前端 SPA 重复触发</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">翻车现场</div><p>前端把 <code>ttq.track('CompletePayment')</code> 塞进没有锁死防重条件的 React <code>useEffect</code>，每次组件重渲染都带着新的随机 UUID 重复发单，报表转化直接虚高 300%！</p></div>
+            <div class="story-cell"><div class="story-cell-title">排查特征</div><p>同 IP/同订单金额在几秒内连续收到多条 <code>CompletePayment</code>，但 <code>event_id</code> 各不相同——后端研发一眼就能定位为前端 SPA 重复挂载 Bug。</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s3">
+          <div class="story-top"><h3 class="story-title">故事 3｜大品牌上线严格 OneTrust GDPR 弹窗：“欧洲转化一夜蒸发 45%”</h3><span class="mini-card-badge badge-teal">GDPR &amp; Consent Mode v2</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">现实冲击</div><p>德国/法国用户近半数点“Reject All”，合规站点冻结 Pixel 后常规追踪立刻哑火，导致广告算法拿不到足够正样本而大幅缩量。</p></div>
+            <div class="story-cell"><div class="story-cell-title">行业演进</div><p>Google 靠 <strong>Consent Mode v2</strong> 发无 Cookie 匿名 Ping + 机器学习转化建模（Conversion Modeling）补齐缺口，代表隐私时代衡量新范式。</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s4">
+          <div class="story-top"><h3 class="story-title">故事 4｜“Double-Hashing（二次哈希）”最隐蔽的 0 匹配惨案</h3><span class="mini-card-badge badge-rose">前端+模板双重哈希</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">翻车现场</div><p>前端工程师在表单提交时手动把邮箱做了 SHA-256 传进 DataLayer，结果又开了 Automatic Advanced Matching 或在 GTM 模板里勾选了自动哈希——变成 <code>SHA256(SHA256(email))</code>！</p></div>
+            <div class="story-cell"><div class="story-cell-title">为什么极其隐蔽</div><p>两次哈希的结果依然是标准 64 位小写十六进制，网关校验 100% 通过返回 200，但下游 Identity Graph 一条都匹配不上！</p></div>
+          </div>
+        </div>
+
+        <div class="story-panel" data-story-panel="s5">
+          <div class="story-top"><h3 class="story-title">故事 5｜Cloaking（斗篷）与灰产多跳导致的端侧信号变形</h3><span class="mini-card-badge badge-violet">风控对抗视角</span></div>
+          <div class="story-grid">
+            <div class="story-cell"><div class="story-cell-title">灰产套路</div><p>审核爬虫访问落地页看到合规白页（正常发 Pixel）；真实用户进来瞬间 302 跳转至仿牌/违规黑页，或用隐藏 iframe 强行回传假事件。</p></div>
+            <div class="story-cell"><div class="story-cell-title">端侧异常指纹</div><p>Referrer 与落地页域名严重不一致、<code>ttclid</code> 在跳转中断裂、上报域名与审核落地页风马牛不相及——成为后端风控与 Top Domains 检测的关键线索。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: BENCHMARK -->
+      <section class="card" id="sec-benchmark">
+        <div class="section-header">
+          <span class="section-num">3</span>
+          <h2>TikTok × Meta × Google 三巨头端侧追踪技术横向对标</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:130px;">对标维度</th>
+                <th>TikTok Pixel (<code>ttq</code>)</th>
+                <th>Meta Pixel (<code>fbq</code>)</th>
+                <th>Google Tag (<code>gtag.js</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>第一方 Cookie</strong></td>
+                <td><code>_ttp</code>（标称 13 个月，受 Safari ITP 压制）</td>
+                <td><code>_fbp</code>（受 Safari ITP 压制）</td>
+                <td><code>_gcl_aw</code> / <code>_ga</code>（配 <strong>Conversion Linker</strong>）</td>
+              </tr>
+              <tr>
+                <td><strong>点击 ID 机制</strong></td>
+                <td><code>ttclid</code>（写入 1P Cookie）</td>
+                <td><code>fbclid</code>（封装为 <code>_fbc</code> Cookie）</td>
+                <td><code>gclid</code> + <strong><code>wbraid</code> / <code>gbraid</code></strong>（iOS 隐私聚合专用点击参数！）</td>
+              </tr>
+              <tr>
+                <td><strong>自动 PII 抓取</strong></td>
+                <td>Automatic Advanced Matching（DOM 监听 + SHA-256）</td>
+                <td>Automatic Advanced Matching（同原理）</td>
+                <td>Enhanced Conversions for Web（自动检测或 CSS 选择器）</td>
+              </tr>
+              <tr>
+                <td><strong>无代码配置</strong></td>
+                <td>Event Builder（点选按钮/URL 规则）</td>
+                <td>Event Setup Tool（点选按钮/URL 规则）</td>
+                <td>Google Tag 无代码规则 + GTM 触发器</td>
+              </tr>
+              <tr>
+                <td><strong>GDPR 拒签应对</strong></td>
+                <td>CMP 联动控制加载与 Consent 透传</td>
+                <td>Consent 信号 + LDU 限制</td>
+                <td><strong>Consent Mode v2</strong>（无 Cookie Ping + 转化建模，行业领先）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 4: BACKEND TAKEAWAYS -->
+      <section class="card" id="sec-backend">
+        <div class="section-header">
+          <span class="section-num">4</span>
+          <h2>给后端 RD 的 5 条核心认知（端侧如何决定后端设计）</h2>
+        </div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">认知 1 · 正常数据差</span>
+            <h4>EAPI 比 Pixel 多 20%–40% 才是常态！</h4>
+            <p>在欧美高 iOS + AdBlocker 市场，EAPI 订单量显著高于 Pixel 正是双端架构存在的价值；反过来若 Pixel 比 EAPI 多，才说明 EAPI 漏调了部分支付路径。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">认知 2 · 双向晚到兼容</span>
+            <h4><code>sendBeacon</code> 弱网延迟让 Pixel 也可能晚于 EAPI</h4>
+            <p>别以为 Pixel 永远比 EAPI 快！移动端弱网或切后台会让浏览器信标晚几分钟到达，因此后端 5 分钟合并窗口必须对称支持“谁先到都行”。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">认知 3 · 强防御性解析</span>
+            <h4>端侧数据天生不可信且千奇百怪</h4>
+            <p>浏览器可能传来截断 URL、沙箱路径、重复 SPA 事件、篡改金额甚至恶意刷量，后端校验、URL 归一化与极值截断永远不能省。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">认知 4 · 端侧排障工具链</span>
+            <h4>4 步快速定界“前端发没发”</h4>
+            <p>TikTok Pixel Helper 插件 → DevTools Network 搜 <code>analytics.tiktok.com</code> 看请求体 → Test Events 实时面板 → 后端网关日志。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">认知 5 · SDK 稳定性铁律</span>
+            <h4>绝不能拖垮 Core Web Vitals 或结账按钮</h4>
+            <p>Pixel 挂在全球百万独立站，必须极致轻量化异步加载且全量 <code>try/catch</code> 隔离错误——哪怕原站 DOM 魔改，也绝不能抛异常卡死用户“立即支付”按钮！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">认知 6 · 子域 Cookie 作用域坑</span>
+            <h4><code>www.brand.com</code> 跳 <code>checkout.brand.com</code> 丢 Cookie</h4>
+            <p>若第一方 Cookie <code>_ttp</code> / <code>ttclid</code> 未正确设在顶级域 <code>.brand.com</code> 上，用户一跳结账子域就会瞬间读不到 Cookie，导致归因与去重断链！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: INTERACTIVE CLIENT BUG DIAGNOSER -->
+      <section class="card" id="sec-diag">
+        <div class="section-header">
+          <span class="section-num">5</span>
+          <h2>互动工具：端侧常见翻车代码诊断仪</h2>
+        </div>
+        <div class="sim-controls" id="triageTabs">
+          <button class="tab-btn active" data-triage="t1" type="button">1. SPA 重复连发 4 次购买</button>
+          <button class="tab-btn" data-triage="t2" type="button">2. CSP 安全头静默拒载</button>
+          <button class="tab-btn" data-triage="t3" type="button">3. 二次哈希匹配归零</button>
+          <button class="tab-btn" data-triage="t4" type="button">4. 跳 PayPal 后 Pixel 丢单</button>
+        </div>
+
+        <div class="triage-panel active" data-triage-panel="t1">
+          <p><strong>后端看到的症状：</strong>同一个买家 IP 在 3 秒内上报 4 条相同金额的 <code>CompletePayment</code>，但 <code>event_id</code> 每次都是不同的随机 UUID。</p>
+          <pre class="code-block">// ❌ 错误 React 代码：组件一重渲染就重复发单
+useEffect(() => { ttq.track('CompletePayment', { value: 99 }, { event_id: crypto.randomUUID() }); });
+// ✅ 正确做法：绑定唯一订单号 + 幂等防重锁，与后端 EAPI 共用同一 order_id
+ttq.track('CompletePayment', { value: 99 }, { event_id: order.id });</pre>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t2">
+          <p><strong>后端看到的症状：</strong>广告主说代码贴好了，但网关 1 条 Pixel 请求都没收到；打开 Chrome Console 报红色 <code>Refused to load script because it violates Content-Security-Policy</code>。</p>
+          <pre class="code-block"># ✅ 修复方式：在网站 HTTP 响应头 CSP 的 script-src 与 connect-src 加入官方域名
+Content-Security-Policy: script-src 'self' https://analytics.tiktok.com; connect-src 'self' https://analytics.tiktok.com;</pre>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t3">
+          <p><strong>后端看到的症状：</strong><code>email</code> 字段全是合法 64 位小写十六进制，但 EMQ 与归因匹配率惨不忍睹。</p>
+          <pre class="code-block">// ❌ 错误：前端手动 sha256(email) 后又交给了会自动哈希的 GTM 模板 → sha256(sha256(email))!
+// ✅ 正确：明确单一层做归一化与哈希，并用测试邮箱比对 SHA-256 精确值！</pre>
+        </div>
+
+        <div class="triage-panel" data-triage-panel="t4">
+          <p><strong>后端看到的症状：</strong>信用卡支付订单两端都有，唯独 PayPal / Apple Pay / Klarna 订单全缺 Pixel。</p>
+          <pre class="code-block">// ✅ 根治方式：不要依赖用户跳回感谢页！
+// 在支付网关 Webhook 回调广告主后端时，直接通过 Events API (S2S) 回传 CompletePayment。</pre>
+        </div>
+      </section>
+
+      <!-- SECTION 6: CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header">
+          <span class="section-num">6</span>
+          <h2>回公司对照自查清单（6 个上游衔接问题 · 自动保存）</h2>
+        </div>
+        <div class="checklist-header">
+          <p style="margin:0;">带着这 6 个问题去看看线上双端大盘或找 Pixel 前端同学聊 15 分钟，上游彻底不再是黑盒：</p>
+          <span class="check-progress" id="checkProgress">已完成 0 / 6</span>
+        </div>
+        <div class="checklist" id="checklist">
+          <label class="check-item" data-id="m4_1"><input type="checkbox" /><div><span class="check-title">1. 查看线上双端客户的“纯 Pixel / 纯 EAPI / 重合合并”三部分占比基线</span><span class="check-desc">建立大盘体感：EAPI 到底帮广告主多挽回了多少百分比的转化？</span></div></label>
+          <label class="check-item" data-id="m4_2"><input type="checkbox" /><div><span class="check-title">2. 对比 iOS Safari 与 Chrome 流量下 <code>_ttp</code> 与 <code>ttclid</code> 的覆盖率差距</span><span class="check-desc">亲眼看看 Safari ITP 在线上真实日志里造成的 Cookie 衰减幅度。</span></div></label>
+          <label class="check-item" data-id="m4_3"><input type="checkbox" /><div><span class="check-title">3. 了解 Automatic Advanced Matching（AAM）在后端的标记与误抓率</span><span class="check-desc">网关和后处理如何区分“手动传的 PII”和“AAM 自动抓的 PII”？有无防抓错表单字段的过滤？</span></div></label>
+          <label class="check-item" data-id="m4_4"><input type="checkbox" /><div><span class="check-title">4. 查清 TikTok App 内置 WebView 流量与外部浏览器流量在日志里的区分字段</span><span class="check-desc">对比两者转化匹配率的差异，理解 WebView 环境优势与跳出断链问题。</span></div></label>
+          <label class="check-item" data-id="m4_5"><input type="checkbox" /><div><span class="check-title">5. 核实欧盟 EEA Consent 拒签信号从 Pixel 到后端的透传协议</span><span class="check-desc">用户拒签后前端是完全静默不发，还是发带受限标记的 Ping？后处理怎么消费？</span></div></label>
+          <label class="check-item" data-id="m4_6"><input type="checkbox" /><div><span class="check-title">6. 摸清 Pixel JS SDK 发版与后端网关/后处理的变更联动机制</span><span class="check-desc">上游 SDK 改字段或发版前，后端如何联调与灰度以防监控告警误报？</span></div></label>
+        </div>
+      </section>
+
+      <footer>
+        海外效果广告 Signal 全链路学习系列 · 模块 4：TikTok Pixel 浏览器端原理与信号衰减 · 下一站：模块 5 上游生态与第三方集成（Shopify / GTM / sGTM / Tracker）
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const progressBar = document.getElementById('progressBar');
+      function updateProgress() {
+        const s = window.scrollY || document.documentElement.scrollTop;
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = (h > 0 ? Math.min(100, (s / h) * 100) : 0) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncThemeBtn() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('em_notes_theme', next);
+        syncThemeBtn();
+      });
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      const sections = tocLinks.map(function (l) { return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) }; }).filter(function (x) { return x.el; });
+      function updateToc() {
+        const y = window.scrollY + 120;
+        let cur = sections[0];
+        for (let i = 0; i < sections.length; i++) { if (sections[i].el.offsetTop <= y) cur = sections[i]; }
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (cur) cur.link.classList.add('active');
+      }
+      window.addEventListener('scroll', updateToc, { passive: true });
+      updateToc();
+
+      // Survival Simulator
+      let simState = { env: 'ios_safari', day: '3', gdpr: 'yes' };
+      const survPixelVal = document.getElementById('survPixelVal');
+      const survPixelBar = document.getElementById('survPixelBar');
+      const survDualVal = document.getElementById('survDualVal');
+      const survDualBar = document.getElementById('survDualBar');
+      const survExplain = document.getElementById('survExplain');
+
+      function updateSurvival() {
+        let px = 92;
+        let dual = 95;
+        let reasons = [];
+
+        if (simState.gdpr === 'no') {
+          px = 8;
+          dual = 22;
+          reasons.push('🚫 <strong>GDPR 拒签：</strong>合规站点冻结营销 Cookie 与个性化上报，纯 Pixel 几乎归零；仅靠无 Cookie 聚合建模（如 Consent Mode v2）可部分估测。');
+        } else {
+          if (simState.env === 'ios_safari') {
+            if (simState.day === '0') { px = 78; dual = 92; reasons.push('📱 <strong>当天转化：</strong>尚未触发 Safari ITP 24h 清理，Pixel 仍能拿到大部分 <code>ttclid</code>；EAPI 补回支付跳出丢单。'); }
+            else if (simState.day === '3') { px = 28; dual = 86; reasons.push('🔪 <strong>Safari ITP 24h 暴击：</strong>因落地页带 Link Decoration 参数，第 3 天回来时 JS 写的 <code>_ttp</code> 和 <code>ttclid</code> 已被清光！全靠 EAPI 哈希邮箱/手机 + sGTM 1P Cookie 救回归因。'); }
+            else { px = 15; dual = 80; reasons.push('🔪 <strong>超过 7 天上限：</strong>Safari 早已彻底抹除 JS Cookie，纯 Pixel 几乎失明；EAPI 靠确定性 PII 图谱仍可挽回 80% 归因！'); }
+          } else if (simState.env === 'ios_priv') {
+            px = 12; dual = 76;
+            reasons.push('🕵️ <strong>iOS 17+ Link Tracking Protection：</strong>URL 里的点击参数在跳转瞬间就被系统剥离，且隐私模式不留 Cookie！只能靠 EAPI 的确定性哈希邮箱/手机走 Identity Graph 跨端匹配。');
+          } else if (simState.env === 'chrome_adb') {
+            px = 5; dual = 88;
+            reasons.push('🛡️ <strong>AdBlocker 物理清零：</strong>浏览器直接拦截 <code>analytics.tiktok.com</code> 请求，Pixel 存活率趋近于 0；服务端 EAPI 从广告主服务器直发，完全不受 AdBlocker 影响！');
+          } else if (simState.env === 'webview_jump') {
+            px = 18; dual = 82;
+            reasons.push('🔄 <strong>WebView 沙箱隔离：</strong>TikTok 内置浏览器与系统 Safari Cookie 互不相通，跳转下单后纯 Pixel 断链；需靠 EAPI 邮箱/手机确定性匹配连回原账号。');
+          }
+        }
+
+        survPixelVal.textContent = px + '%';
+        survPixelBar.style.width = Math.max(10, px) + '%';
+        survPixelBar.style.background = px < 35 ? '#e11d48' : (px < 70 ? '#d97706' : '#059669');
+        survPixelBar.textContent = px < 35 ? '严重折损' : (px < 70 ? '中度折损' : '较健康');
+
+        survDualVal.textContent = dual + '%';
+        survDualBar.style.width = Math.max(12, dual) + '%';
+        survDualBar.style.background = dual < 35 ? '#d97706' : '#059669';
+        survDualBar.textContent = dual < 35 ? '受合规限制' : '高韧性挽回';
+
+        survExplain.innerHTML = reasons.join('<br/>');
+      }
+
+      function bindGroup(id, key) {
+        const btns = Array.from(document.querySelectorAll('#' + id + ' .tab-btn'));
+        btns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            btns.forEach(function (x) { x.classList.toggle('active', x === b); });
+            simState[key] = b.getAttribute('data-' + key);
+            updateSurvival();
+          });
+        });
+      }
+      bindGroup('envBtns', 'env');
+      bindGroup('dayBtns', 'day');
+      bindGroup('gdprBtns', 'gdpr');
+      updateSurvival();
+
+      // Stories
+      const storyBtns = Array.from(document.querySelectorAll('#storyTabs .tab-btn'));
+      const storyPanels = Array.from(document.querySelectorAll('[data-story-panel]'));
+      const expandStoriesBtn = document.getElementById('expandStoriesBtn');
+      let allExpanded = false;
+      storyBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          allExpanded = false; expandStoriesBtn.textContent = '展开全部 5 个故事';
+          const t = btn.getAttribute('data-story');
+          storyBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          storyPanels.forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-story-panel') === t); });
+        });
+      });
+      expandStoriesBtn.addEventListener('click', function () {
+        allExpanded = !allExpanded;
+        if (allExpanded) {
+          expandStoriesBtn.textContent = '收起为标签切换';
+          storyBtns.forEach(function (b) { b.classList.remove('active'); });
+          storyPanels.forEach(function (p) { p.classList.add('active'); });
+        } else {
+          expandStoriesBtn.textContent = '展开全部 5 个故事';
+          storyBtns[0].click();
+        }
+      });
+
+      // Triage
+      const triageBtns = Array.from(document.querySelectorAll('#triageTabs .tab-btn'));
+      const triagePanels = Array.from(document.querySelectorAll('[data-triage-panel]'));
+      triageBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const t = btn.getAttribute('data-triage');
+          triageBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          triagePanels.forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-triage-panel') === t); });
+        });
+      });
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod4_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id');
+          const inp = item.querySelector('input');
+          const c = Boolean(savedState[id]);
+          inp.checked = c;
+          item.classList.toggle('checked', c);
+          if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id');
+        const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {}
+          syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+  <script src="./adtech-fun.js"></script>
+</body>
+</html>

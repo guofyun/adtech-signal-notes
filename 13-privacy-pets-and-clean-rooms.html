@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>模块 13：全球数据隐私合规、PETs 隐私计算与数据洁净室</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --bg-elevated: #ffffff; --bg-subtle: #eef2f9;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --primary: #7c3aed; --primary-soft: #f5f3ff; --primary-border: #ddd6fe;
+      --blue: #2563eb; --blue-soft: #eff6ff;
+      --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb;
+      --emerald: #059669; --emerald-soft: #ecfdf5;
+      --rose: #e11d48; --rose-soft: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px; --radius-sm: 10px;
+      --svg-bg: #ffffff; --svg-box: #f8fafc; --svg-stroke: #cbd5e1; --svg-text: #0f172a; --svg-sub: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #090e1a; --bg-elevated: #111827; --bg-subtle: #1e293b;
+      --text: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --border: #1f2937; --border-strong: #334155;
+      --primary: #a78bfa; --primary-soft: rgba(139, 92, 246, 0.16); --primary-border: rgba(167, 139, 250, 0.35);
+      --blue: #60a5fa; --blue-soft: rgba(59, 130, 246, 0.14);
+      --teal: #2dd4bf; --teal-soft: rgba(20, 184, 166, 0.14);
+      --amber: #fbbf24; --amber-soft: rgba(245, 158, 11, 0.14);
+      --emerald: #34d399; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --rose: #fb7185; --rose-soft: rgba(244, 63, 94, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+      --svg-bg: #0f172a; --svg-box: #1e293b; --svg-stroke: #334155; --svg-text: #f1f5f9; --svg-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; transition: background 0.25s ease, color 0.25s ease; }
+    .topbar { position: sticky; top: 0; z-index: 900; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .brand-badge { background: linear-gradient(135deg, #7c3aed, #2563eb); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-pill { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text); padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+    .btn-pill:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .layout { max-width: 1380px; margin: 0 auto; padding: 28px 24px 80px; display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sidebar { position: sticky; top: 76px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow-sm); max-height: calc(100vh - 96px); overflow-y: auto; }
+    .toc-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px 10px; }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-link { display: block; text-decoration: none; color: var(--text-secondary); font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border-left: 2px solid transparent; transition: all 0.15s ease; }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--text); }
+    .toc-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); padding-left: 10px; line-height: 1.7; }
+    main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+    .hero { background: linear-gradient(135deg, #2e1065 0%, #5b21b6 48%, #1e3a8a 100%); color: #f8fafc; border-radius: 20px; padding: 36px 38px; box-shadow: var(--shadow-md); }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
+    .hero-lead { margin: 0 0 22px; font-size: 1rem; color: rgba(241,245,249,0.92); max-width: 840px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-tag { background: rgba(15,23,42,0.36); border: 1px solid rgba(255,255,255,0.18); padding: 5px 11px; border-radius: 8px; font-size: 0.81rem; color: #f1f5f9; }
+    section.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; box-shadow: var(--shadow-sm); scroll-margin-top: 80px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .section-num { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.92rem; flex-shrink: 0; }
+    h2 { margin: 0; font-size: 1.38rem; line-height: 1.35; }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    strong { color: var(--text); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--bg-subtle); color: var(--blue); padding: 2px 6px; border-radius: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .mini-card-badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .badge-violet { background: var(--primary-soft); color: var(--primary); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.97rem; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 0.86rem; line-height: 1.62; }
+    .diagram-box { background: var(--svg-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin: 18px 0; overflow-x: auto; }
+    .diagram-caption { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 10px; }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .sim-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .sim-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .sim-label { font-size: 0.82rem; font-weight: 800; color: var(--text); min-width: 92px; }
+    .tab-btn { border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .verdict-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .verdict-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 0.85rem; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 720px; }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); margin-bottom: 10px; cursor: pointer; font-size: 0.88rem; }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.83rem; padding: 18px 0 8px; }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; max-height: none; } }
+    @media (max-width: 680px) { .hero { padding: 24px 20px; } section.card { padding: 20px 18px; } .grid-2, .verdict-grid { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="./adtech-fun.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge">模块 13 / 14 · 阶段五前沿</span><span>全球隐私合规、PETs 隐私计算与数据洁净室</span></div>
+      <div class="topbar-actions">
+        <a class="btn-pill" href="./index.html">🏠 总览索引</a>
+        <a class="btn-pill" href="./12-app-offline-crm-signals.html">← 模块 12</a>
+        <a class="btn-pill" href="./14-signal-engineering-ai-and-career.html">模块 14 →</a>
+        <button class="btn-pill" id="themeToggle" type="button">🌙 深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">本篇目录</div>
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link" href="#sec-arch">0. 同意透传与 TEE 洁净室架构（SVG）</a></li>
+        <li><a class="toc-link" href="#sec-sim">1. 互动：全球隐私合规路由裁决器</a></li>
+        <li><a class="toc-link" href="#sec-regs">2. 全球四大监管高压线全景</a></li>
+        <li><a class="toc-link" href="#sec-pets">3. PETs 隐私计算与数据洁净室</a></li>
+        <li><a class="toc-link" href="#sec-backend">4. 后端研发必守的四条合规铁律</a></li>
+        <li><a class="toc-link" href="#sec-checklist">5. 隐私与合规自查清单（4 问）</a></li>
+      </ul>
+      <div class="toc-meta"><div>⚖️ 阶段五：合规与隐私计算</div><div>🎯 占据 30%–40% 研发 Roadmap</div><div>⚡ TEE 洁净室 SVG · 路由裁决器</div></div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div class="hero-eyebrow">海外效果广告 Signal 全链路体系 · 阶段五 · 模块 13</div>
+        <h1>全球数据隐私合规、PETs 隐私计算与数据洁净室</h1>
+        <p class="hero-lead">
+          在海外广告 Signal 研发的真实世界里，合规不是法务发来的一封邮件，而是硬核的分布式工程：<strong>EU DMA 跨服务隔离、TCF/GPP 同意位透传、DSAR 删除链路、TEE 机密计算飞地、PSI 隐私求交与差分隐私洁净室</strong>。
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">🇪🇺 GDPR / EU DMA / TCF v2.2</span>
+          <span class="hero-tag">🇺🇸 CCPA / IAB GPP / LDU</span>
+          <span class="hero-tag">🔐 TEE 机密计算 &amp; PSI</span>
+          <span class="hero-tag">🏛️ Data Clean Rooms &amp; DSAR</span>
+        </div>
+      </section>
+
+      <!-- 0. SVG -->
+      <section class="card" id="sec-arch">
+        <div class="section-header"><div class="section-num">0</div><h2>同意信号全链路透传 + 区域隔离 + TEE 洁净室架构（SVG）</h2></div>
+        <p>看清一条带有隐私同意位（TCF/GPP/LDU）的信号，如何从用户浏览器穿过区域隔离机房、经由后处理策略门禁，并最终进入硬件级 <strong>TEE 机密计算洁净室</strong> 完成“可用不可见”的增量衡量：</p>
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="隐私同意透传与TEE洁净室架构图">
+            <defs>
+              <marker id="m13Arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <!-- Left: CMP & Consent -->
+            <rect x="18" y="26" width="196" height="258" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="116" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e3a8a">① 端侧同意采集</text>
+            <rect x="34" y="72" width="164" height="50" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="116" y="94" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">CMP 弹窗</text>
+            <text x="116" y="112" text-anchor="middle" font-size="9.5" fill="#475569">TCF v2.2 / IAB GPP 串</text>
+
+            <rect x="34" y="138" width="164" height="54" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="116" y="160" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">Pixel / EAPI 透传</text>
+            <text x="116" y="178" text-anchor="middle" font-size="9.5" fill="#475569">LDU / Consent Flags</text>
+
+            <rect x="34" y="208" width="164" height="54" rx="8" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="116" y="230" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9f1239">法务属地路由</text>
+            <text x="116" y="248" text-anchor="middle" font-size="9.5" fill="#be123c">EU / US / Global 物理分流</text>
+
+            <!-- Center: Policy Gate & Propagation -->
+            <rect x="254" y="26" width="318" height="258" rx="12" fill="var(--svg-box)" stroke="#7c3aed" stroke-width="1.8"/>
+            <rect x="254" y="26" width="318" height="32" rx="10" fill="#7c3aed"/>
+            <text x="413" y="47" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">② 后处理隐私策略门禁（严格区域隔离）</text>
+
+            <rect x="274" y="74" width="278" height="44" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+            <text x="413" y="93" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5b21b6">Consent Bit 强类型 Header 透传</text>
+            <text x="413" y="110" text-anchor="middle" font-size="9.5" fill="#6d28d9">随 Kafka 贯通归因/受众/模型，漏传即 P0！</text>
+
+            <rect x="274" y="132" width="278" height="44" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="413" y="151" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400e">Core Setup &amp; LDU 降级剪枝</text>
+            <text x="413" y="168" text-anchor="middle" font-size="9.5" fill="#b45309">医疗剥离 URL 参数｜LDU 禁入个性化受众</text>
+
+            <rect x="274" y="190" width="278" height="40" rx="8" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="413" y="214" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9f1239">零明文 PII 日志审计 + DSAR 级联删除</text>
+
+            <text x="413" y="262" text-anchor="middle" font-size="10" font-weight="700" fill="var(--svg-sub)">短 TTL 自动销毁原始明细，严禁跨区复制</text>
+
+            <!-- Right: TEE Clean Room -->
+            <rect x="614" y="26" width="308" height="258" rx="12" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+            <rect x="614" y="26" width="308" height="32" rx="10" fill="#0d9488"/>
+            <text x="768" y="47" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">③ PETs 隐私计算 &amp; TEE 数据洁净室</text>
+
+            <rect x="634" y="74" width="268" height="58" rx="8" fill="#ffffff" stroke="#5eead4"/>
+            <text x="768" y="96" text-anchor="middle" font-size="10.8" font-weight="800" fill="#115e59">硬件加密飞地（TEE Enclave）</text>
+            <text x="768" y="116" text-anchor="middle" font-size="9.5" fill="#0f766e">Nitro / Confidential Space · 远程证明防篡改</text>
+
+            <rect x="634" y="146" width="268" height="56" rx="8" fill="#ffffff" stroke="#5eead4"/>
+            <text x="768" y="168" text-anchor="middle" font-size="10.8" font-weight="800" fill="#115e59">PSI 隐私求交 + 差分隐私加噪 (DP)</text>
+            <text x="768" y="188" text-anchor="middle" font-size="9.5" fill="#0f766e">不暴露未交集名单 + 噪声防反推单个个体</text>
+
+            <rect x="634" y="216" width="268" height="50" rx="8" fill="#ecfdf5" stroke="#059669"/>
+            <text x="768" y="237" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">只吐 k-匿名聚合结果（如组人数 ≥ 50）</text>
+            <text x="768" y="255" text-anchor="middle" font-size="9.5" fill="#047857">支持品牌增量实验 Lift &amp; 跨媒去重触达</text>
+
+            <!-- Arrows -->
+            <line x1="214" y1="155" x2="250" y2="155" stroke="#64748b" stroke-width="2" marker-end="url(#m13Arr)"/>
+            <line x1="572" y1="155" x2="610" y2="155" stroke="#64748b" stroke-width="2" marker-end="url(#m13Arr)"/>
+          </svg>
+          <div class="diagram-caption">图：全球隐私同意透传、区域隔离门禁与 TEE 数据洁净室全链路架构</div>
+        </div>
+      </section>
+
+      <!-- 1. INTERACTIVE COMPLIANCE ROUTER -->
+      <section class="card" id="sec-sim">
+        <div class="section-header"><div class="section-num">1</div><h2>互动：全球隐私合规与信号路由裁决模拟器</h2></div>
+        <p>自由组合<strong>用户属地 × 同意状态 × 广告主行业</strong>，实时查看 Signal 后端网关与后处理应当执行哪 4 项严格合规动作：</p>
+        <div class="sim-box">
+          <div class="sim-row" id="regGroup">
+            <span class="sim-label">🌍 用户属地：</span>
+            <button type="button" class="tab-btn active" data-val="eu">🇪🇺 欧盟 EEA (GDPR / DMA)</button>
+            <button type="button" class="tab-btn" data-val="us_ca">🇺🇸 美国加州 (CCPA / CPRA)</button>
+            <button type="button" class="tab-btn" data-val="global">🌏 其他非强监管区</button>
+          </div>
+          <div class="sim-row" id="conGroup">
+            <span class="sim-label">✅ 同意状态：</span>
+            <button type="button" class="tab-btn active" data-val="granted">已明确同意 (Opt-in)</button>
+            <button type="button" class="tab-btn" data-val="denied">拒绝个性化 / 开启 LDU</button>
+          </div>
+          <div class="sim-row" id="indGroup">
+            <span class="sim-label">🏥 行业属性：</span>
+            <button type="button" class="tab-btn active" data-val="ecom">普通电商 / 工具</button>
+            <button type="button" class="tab-btn" data-val="health">医疗健康 / 敏感金融</button>
+          </div>
+          <div class="verdict-grid" id="verdictOut"></div>
+        </div>
+      </section>
+
+      <!-- 2. REGULATIONS -->
+      <section class="card" id="sec-regs">
+        <div class="section-header"><div class="section-num">2</div><h2>全球四大监管高压线全景拆解</h2></div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-blue">欧洲铁律</span>
+            <h4>GDPR + ePrivacy + EU DMA（数字市场法）</h4>
+            <p>GDPR 要求先同意再追踪（依赖 CMP 吐出 <strong>IAB TCF v2.2</strong> 串）；<strong>EU DMA</strong> 更进一步规定看门人平台未经单独授权，严禁跨核心服务混用数据，直接重塑了大厂欧洲机房的信号隔离与模型训练边界。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-amber">北美拼图</span>
+            <h4>美国十余州隐私法 + IAB GPP + LDU</h4>
+            <p>加州 CCPA/CPRA 领衔多州立法，以“允许用户选择退出（Opt-out）”为主。IAB 推出统一 <strong>GPP 协议</strong>，平台提供 <strong>LDU / RDP</strong> 开关，命中后保留基础归因统计但禁止个性化定向与自定义受众。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">行业禁区</span>
+            <h4>医疗健康与敏感金融（HIPAA / MHMDA / Core Setup）</h4>
+            <p>把病症、处方药或征信信息通过 URL 或自定义参数传给广告平台会招致天价罚单！平台通过自动域名分类 + <strong>Core Setup</strong> 强制剥离 URL 路径、禁用中下游细事件优化，把法律风险挡在门外。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">地理围栏</span>
+            <h4>Data Residency（数据本地化物理隔离）</h4>
+            <p>EU / US / Global 流量在接入网关入口就按法定属地分流至隔离机房与独立存储集群，严禁跨区同步明细日志或身份映射表，所有跨域分析只能走脱敏聚合出口。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PETS & CLEAN ROOMS -->
+      <section class="card" id="sec-pets">
+        <div class="section-header"><div class="section-num">3</div><h2>PETs 隐私计算与数据洁净室（未来五年的核心技术栈）</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>核心技术</th><th>大白话原理</th><th>海外广告实战场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>TEE 机密计算</strong></td><td>CPU 硬件级加密飞地（AWS Nitro / Google Confidential Space），连云厂商运维也看不到明文，带远程证明验证代码未被篡改。</td><td>大厂 Clean Room 与隐私匹配核心底座：双方加密送入，只吐聚合统计。</td></tr>
+              <tr><td><strong>PSI 隐私集合求交</strong></td><td>密码学协议，双方在不泄露“未交集名单”的前提下算出共同用户交集。</td><td>测算受众重叠率、品牌 CRM 匹配度，无需把全量客户库明文交给平台。</td></tr>
+              <tr><td><strong>差分隐私 (DP)</strong></td><td>给聚合结果注入数学校准的随机噪声，使攻击者无法反推单个具体用户是否存在。</td><td>Apple SKAN / Google Privacy Sandbox / 洁净室查询防个体反推。</td></tr>
+              <tr><td><strong>Data Clean Rooms</strong></td><td>融合 TEE + k-匿名最小人数门槛 + 隐私预算的受控联合分析空间。</td><td>Google ADH / AWS Clean Rooms / Snowflake：大品牌测跨媒 Lift 增量。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. BACKEND 4 IRON RULES -->
+      <section class="card" id="sec-backend">
+        <div class="section-header"><div class="section-num">4</div><h2>Signal 后端研发必守的四条合规铁律</h2></div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <span class="mini-card-badge badge-violet">铁律 ①</span>
+            <h4>Consent Bit 全链路透传不断链</h4>
+            <p>任何中间微服务重构 Schema 时，如果漏透传 <code>limited_data_use</code> 或 TCF/GPP 同意位，导致拒绝同意用户的事件误入受众或训练流，直接就是最高级别的 <strong>P0 隐私事故</strong>！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-rose">铁律 ②</span>
+            <h4>零明文 PII 落盘与日志自动掩码</h4>
+            <p>排查客户 400 报错时极易随手打完整 Request Body！网关日志、死信队列与 Trace 必须内置 PII 自动掩码，防止客户误传明文邮箱/手机号直接落盘进 ES！</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-teal">铁律 ③</span>
+            <h4>DSAR 被遗忘权级联删除 &amp; 短 TTL</h4>
+            <p>用户提交删除请求后，必须在法定时限内级联清理身份图谱缓存、自定义受众 Bitmap 与离线数仓明细；所有原始过渡态数据必须设置强制短 TTL 自动销毁。</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-badge badge-emerald">铁律 ④</span>
+            <h4>k-匿名最小人数门槛守门</h4>
+            <p>无论是在洁净室还是 Events Manager / Custom Audience 侧，人数低于最小隐私门槛（如受众 &lt; 1,000、洁净室分组 &lt; 50）一律隐藏或禁投，严防“定向单个人”的隐私攻击。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CHECKLIST -->
+      <section class="card" id="sec-checklist">
+        <div class="section-header"><div class="section-num">5</div><h2>全球隐私与合规工程自查清单（4 问）</h2></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span style="font-size:0.86rem;color:var(--text-secondary);">勾选进度自动同步至总控主页与 RPG 档案：</span>
+          <strong id="checkProgress" style="color:var(--emerald);font-size:0.9rem;">已完成 0 / 4</strong>
+        </div>
+        <div id="checklist">
+          <label class="check-item" data-id="m13_1"><input type="checkbox" /><span>查清你负责的网关与后处理 Protobuf 中，TCF / GPP / LDU 同意位字段叫什么，以及透传到下游时有哪些自动化防丢单测。</span></label>
+          <label class="check-item" data-id="m13_2"><input type="checkbox" /><span>检查你服务的错误日志与监控采样：当广告主误传明文邮箱或手机号时，是否有统一的 PII 脱敏掩码保证零明文落盘？</span></label>
+          <label class="check-item" data-id="m13_3"><input type="checkbox" /><span>确认团队服务的机房隔离拓扑（EU / US / Global），以及跨区访问门禁是如何拦截违规读写请求的。</span></label>
+          <label class="check-item" data-id="m13_4"><input type="checkbox" /><span>搞懂收到 DSAR 用户删除信号时，你们维护的状态存储（去重 KV、身份映射或受众表）是如何异步级联清理的。</span></label>
+        </div>
+      </section>
+
+      <footer>模块 13 / 14 · 全球隐私合规与 PETs · 100% 离线可用 · <a href="./14-signal-engineering-ai-and-career.html" style="color:var(--primary);font-weight:700;text-decoration:none;">下一篇：模块 14 平台工程演进、AI 新范式与 RD 成长 →</a></footer>
+    </main>
+  </div>
+
+  <script src="./adtech-fun.js"></script>
+  <script>
+    (function () {
+      const themeToggle = document.getElementById('themeToggle');
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('em_notes_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+      function syncTheme() { themeToggle.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式'; }
+      syncTheme();
+      themeToggle.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next); localStorage.setItem('em_notes_theme', next); syncTheme();
+      });
+
+      const state = { reg: 'eu', con: 'granted', ind: 'ecom' };
+      const outEl = document.getElementById('verdictOut');
+
+      function bindGroup(id, key) {
+        const btns = Array.from(document.querySelectorAll('#' + id + ' .tab-btn'));
+        btns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            btns.forEach(function (x) { x.classList.toggle('active', x === b); });
+            state[key] = b.getAttribute('data-val');
+            renderVerdict();
+          });
+        });
+      }
+
+      function renderVerdict() {
+        const zone = state.reg === 'eu' ? '🇪🇺 EU 独立隔离集群（严禁出境复制，遵循 GDPR + EU DMA）'
+          : (state.reg === 'us_ca' ? '🇺🇸 US 合规集群（需解析 IAB GPP 与加州 CCPA/CPRA 退出标记）'
+          : '🌏 Global 常规属地集群（仍须执行零明文 PII 落盘与 TTL 销毁）');
+
+        let cookieRule = '✅ 允许写入第一方 _ttp / ttclid 并接收 SHA-256 PII 匹配键。';
+        if (state.reg === 'eu' && state.con === 'denied') {
+          cookieRule = '🚫 严禁写入追踪 Cookie 与收集 PII！仅允许极简无 Cookie 匿名 Ping（Consent Mode 建模补偿）。';
+        } else if (state.con === 'denied') {
+          cookieRule = '⚠️ 标记 LDU / RDP 限制状态：保留基础归因计数，不得写入个性化画像表。';
+        }
+
+        let policyGate = '🟢 常规清洗放行（正常走 5min 合并 + 48h 去重与全漏斗事件）。';
+        if (state.ind === 'health') {
+          policyGate = '🔴 触发 Core Setup / 敏感行业强拦截！强制剥离 URL 路径与查询参数、剔除自定义敏感字段，限制中下游细事件优化！';
+        } else if (state.con === 'denied') {
+          policyGate = '🟡 触发 LDU / 拒绝同意降级门禁：Consent Bit 强透传下游，禁止用于自定义受众与个性化定向！';
+        }
+
+        let downstream = '🚀 允许进入归因、oCPM/VBO 实时训练、自定义受众与 VSA 动态商品重定向。';
+        if (state.ind === 'health' && state.con === 'denied') {
+          downstream = '🛑 仅保留最小聚合归因统计（需满足 k-匿名门槛）；全面禁止受众反哺、个性化定向与细粒度训练！';
+        } else if (state.ind === 'health') {
+          downstream = '⚠️ 受限投放：仅允许合规顶层标准事件，严禁基于病症/处方路径构建重定向受众！';
+        } else if (state.con === 'denied') {
+          downstream = '⚠️ 仅用于基础聚合归因与建模估算，严禁写入 Custom Audience Bitmap 与个性化特征库！';
+        }
+
+        outEl.innerHTML =
+          '<div class="verdict-card"><strong>🏢 ① 物理机房与属地隔离</strong><div style="margin-top:6px;">' + zone + '</div></div>' +
+          '<div class="verdict-card"><strong>🍪 ② Cookie 与 PII 处理策略</strong><div style="margin-top:6px;">' + cookieRule + '</div></div>' +
+          '<div class="verdict-card"><strong>🚧 ③ 后处理隐私门禁动作</strong><div style="margin-top:6px;">' + policyGate + '</div></div>' +
+          '<div class="verdict-card"><strong>🎯 ④ 下游消费与建模资格</strong><div style="margin-top:6px;">' + downstream + '</div></div>';
+      }
+
+      bindGroup('regGroup', 'reg');
+      bindGroup('conGroup', 'con');
+      bindGroup('indGroup', 'ind');
+      renderVerdict();
+
+      // Checklist
+      const checkItems = Array.from(document.querySelectorAll('#checklist .check-item'));
+      const checkProgress = document.getElementById('checkProgress');
+      const STORAGE_KEY = 'em_mod13_checklist_v1';
+      let savedState = {};
+      try { savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { savedState = {}; }
+      function syncChecklist() {
+        let done = 0;
+        checkItems.forEach(function (item) {
+          const id = item.getAttribute('data-id'); const inp = item.querySelector('input'); const c = Boolean(savedState[id]);
+          inp.checked = c; item.style.background = c ? 'var(--emerald-soft)' : 'var(--bg)'; if (c) done++;
+        });
+        checkProgress.textContent = '已完成 ' + done + ' / ' + checkItems.length;
+      }
+      checkItems.forEach(function (item) {
+        const id = item.getAttribute('data-id'); const inp = item.querySelector('input');
+        inp.addEventListener('change', function () {
+          savedState[id] = inp.checked; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (e) {} syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+</body>
+</html>
